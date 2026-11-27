@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090a1b" />
+  <meta name="description" content="ЖАА ОЮНУ — кыргыздын жаа атуу оюну. Достор менен ойно, турнирлерге катыш." />
+  <title>ЖАА ОЮНУ — Жаа атуу оюну</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="phone">
+    <header class="topbar">
+      <button class="brand" id="brandButton" aria-label="Башкы бетке өтүү">
+        <span class="brand-mark">Ж</span><span class="brand-name">ЖАА <span>ОЮНУ</span></span>
+      </button>
+      <div class="top-actions">
+        <button class="coin" data-go="shop" aria-label="Тыйындар: 374"><span class="coin-icon">◉</span><span id="coinBalance">374</span><span class="coin-plus">+</span></button>
+        <button class="bell icon-button" data-action="notifications" aria-label="Билдирмелер">🔔<i></i></button>
+      </div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <nav class="bottom-nav" aria-label="Негизги меню">
+      <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span><span>Башкы</span></button>
+      <button class="nav-item" data-view="shop"><span class="nav-icon">◇</span><span>Магазин</span></button>
+      <button class="nav-item" data-view="tournaments"><span class="nav-icon">♜</span><span>Турнир</span></button>
+      <button class="nav-item" data-view="ranking"><span class="nav-icon">⌁</span><span>Рейтинг</span></button>
+      <button class="nav-item" data-view="friends"><span class="nav-icon">♡</span><span>Достор</span></button>
+      <button class="nav-item" data-view="profile"><span class="nav-icon">♙</span><span>Профиль</span></button>
+    </nav>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
