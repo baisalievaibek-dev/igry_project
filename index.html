@@ -33,6 +33,21 @@
     </nav>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div class="auth-overlay" id="authOverlay" hidden>
+    <form class="auth-card" id="authForm">
+      <span class="auth-mark">Ж</span>
+      <h2 id="authTitle">Оюнга кирүү</h2>
+      <p id="authText">Аккаунтуңду түзүп, жетишкендиктериң серверде сакталсын.</p>
+      <label>Логин<input id="authUsername" name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
+      <label>Сырсөз<input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="100" required></label>
+      <div class="auth-actions">
+        <button type="submit" class="button gold-button" id="authSubmit">Кирүү</button>
+        <button type="button" class="button secondary" id="authSwitch">Катталуу</button>
+      </div>
+      <small class="auth-error" id="authError"></small>
+    </form>
+  </div>
   <script src="app.js"></script>
+  <script src="backend-client.js"></script>
 </body>
 </html>
