@@ -5,6 +5,6 @@ README.md::TextFile::-1::1795413400::0::1::::<><>::
 ::res://assets/::1795789746
 ::res://assets/autoload/::1795413251
 ::res://scenes/::1795413274
-main.tscn::PackedScene::4714746585543339800::1795413277::0::1::::<><>::res://scripts/main.gd
+main.tscn::PackedScene::-1::1795875806::0::1::::<><>::res://scripts/main.gd
 ::res://scripts/::1795413274
-main.gd::GDScript::-1::1795792074::0::1::::<>Control<>::
+main.gd::GDScript::-1::1795875788::0::1::::<>Control<>::
