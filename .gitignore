@@ -228,3 +228,9 @@ build/
 export/
 *.pck
 *.zip
+
+# Node and application runtime
+node_modules/
+jaa.sqlite
+jaa.sqlite-journal
+.env.local
