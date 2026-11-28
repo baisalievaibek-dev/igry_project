@@ -1,0 +1,10 @@
+ea4bc82a6ad023ab7ee23ee620429895
+::res://::1795792042
+icon.svg::CompressedTexture2D::7931067046137088613::1795413277::1795792042::1::::<><>::
+README.md::TextFile::-1::1795413400::0::1::::<><>::
+::res://assets/::1795789746
+::res://assets/autoload/::1795413251
+::res://scenes/::1795413274
+main.tscn::PackedScene::4714746585543339800::1795413277::0::1::::<><>::res://scripts/main.gd
+::res://scripts/::1795413274
+main.gd::GDScript::-1::1795792074::0::1::::<>Control<>::
