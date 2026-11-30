@@ -7,7 +7,7 @@ async function backendApi(path, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}), ...(backendToken ? { Authorization: `Bearer ${backendToken}` } : {}) }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Сервер катасы");
+  if (!response.ok) throw new Error(data.error || "Ошибка сервера.");
   return data;
 }
 
@@ -45,9 +45,9 @@ const authSwitch = document.getElementById("authSwitch");
 
 authSwitch?.addEventListener("click", () => {
   authMode = authMode === "login" ? "register" : "login";
-  document.getElementById("authTitle").textContent = authMode === "login" ? "Оюнга кирүү" : "Аккаунт түзүү";
-  document.getElementById("authSubmit").textContent = authMode === "login" ? "Кирүү" : "Катталуу";
-  authSwitch.textContent = authMode === "login" ? "Катталуу" : "Кирүү";
+  document.getElementById("authTitle").textContent = authMode === "login" ? "Войти в игру" : "Создать аккаунт";
+  document.getElementById("authSubmit").textContent = authMode === "login" ? "Войти" : "Зарегистрироваться";
+  authSwitch.textContent = authMode === "login" ? "Регистрация" : "Войти";
 });
 
 authForm?.addEventListener("submit", async event => {
@@ -55,7 +55,7 @@ authForm?.addEventListener("submit", async event => {
   const username = document.getElementById("authUsername").value.trim();
   const password = document.getElementById("authPassword").value;
   const errorEl = document.getElementById("authError");
-  errorEl.textContent = "Жүктөлүүдө…";
+  errorEl.textContent = "Загрузка…";
   try {
     const path = authMode === "login" ? "/api/login" : "/api/register";
     const data = await backendApi(path, { method: "POST", body: JSON.stringify({ username, password }) });
@@ -64,26 +64,16 @@ authForm?.addEventListener("submit", async event => {
     Object.assign(state, data.profile);
     originalSaveState();
     hideBackendAuth();
-    showToast(authMode === "login" ? `Кош келиңиз, ${data.user.username}!` : "Аккаунтуңуз даяр!");
+    showToast(authMode === "login" ? `Добро пожаловать, ${data.user.username}!` : "Аккаунт готов к игре.");
   } catch (error) {
     errorEl.textContent = error.message;
   }
 });
 
 document.addEventListener("click", event => {
-  if (event.target.closest("[data-action='start-3d']")) {
-    window.location.href = "game.html";
-  }
+  const startButton = event.target.closest("[data-action='start-3d']");
+  if (startButton) window.location.href = `game.html?mode=${encodeURIComponent(startButton.dataset.value || "mountain")}`;
 });
-
-const appObserver = new MutationObserver(() => {
-  const gameList = document.querySelector(".game-list");
-  if (gameList && !document.querySelector(".td-game-card")) {
-    gameList.insertAdjacentHTML("afterbegin", `<article class="game-card td-game-card"><div class="game-art">🏔️</div><div class="game-info"><h3>Жаачы 3D</h3><p>Тянь-Шань аймагындагы реалдуу беттеш</p><span class="mode-tag">Жаңы · 3D оюн</span></div><button class="small-button gold-button" data-action="start-3d">Атуу</button></article>`);
-  }
-});
-
-appObserver.observe(document.getElementById("app"), { childList: true, subtree: true });
 
 if (!backendToken) showBackendAuth();
 else syncBackendProfile();
