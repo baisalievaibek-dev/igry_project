@@ -194,10 +194,63 @@ try{
   console.error('Не удалось запустить 3D-сцену.',error);
   return;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=600?1.35:1.75));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.insertBefore(renderer.domElement,document.body.firstChild);
 const scene=new THREE.Scene();
+function makeSurfaceTexture(base,kind){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=base;ctx.fillRect(0,0,128,128);
+  for(let i=0;i<420;i++){
+    const alpha=.025+Math.random()*.11;
+    ctx.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${alpha})`;
+    if(kind==='fabric'){
+      const x=Math.random()*128,y=Math.random()*128;
+      ctx.fillRect(x,y,1+Math.random()*4,.5);
+      if(i%3===0)ctx.fillRect(x,y,0.5,1+Math.random()*4);
+    }else if(kind==='metal'){
+      ctx.fillRect(Math.random()*128,Math.random()*128,2+Math.random()*18,.5+Math.random());
+    }else if(kind==='wood'){
+      const x=Math.random()*128,y=Math.random()*128;
+      ctx.beginPath();ctx.ellipse(x,y,2+Math.random()*16,.5+Math.random()*1.5,Math.random()*.12,0,Math.PI*2);ctx.fill();
+    }else if(kind==='stone'){
+      ctx.fillRect(Math.random()*128,Math.random()*128,.7+Math.random()*2,.7+Math.random()*2);
+    }else{
+      ctx.beginPath();ctx.arc(Math.random()*128,Math.random()*128,.5+Math.random()*3,0,Math.PI*2);ctx.fill();
+    }
+  }
+  if(kind==='fabric'){
+    ctx.strokeStyle='rgba(230,216,185,.1)';ctx.lineWidth=.6;
+    for(let i=-128;i<256;i+=8){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+128,128);ctx.stroke()}
+  }else if(kind==='wood'){
+    ctx.strokeStyle='rgba(31,21,14,.18)';ctx.lineWidth=1;
+    for(let y=8;y<128;y+=17){ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(40,y-4,86,y+4,128,y-2);ctx.stroke()}
+  }else if(kind==='stone'){
+    ctx.strokeStyle='rgba(32,34,32,.2)';ctx.lineWidth=1;
+    for(let i=0;i<8;i++){const x=Math.random()*128,y=Math.random()*128;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+4+Math.random()*12,y+4+Math.random()*12);ctx.stroke()}
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(2,2);
+  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  texture.encoding=THREE.sRGBEncoding;
+  return texture;
+}
+const surfaceTextures={
+  cloth:makeSurfaceTexture('#d0ccc2','fabric'),
+  skin:makeSurfaceTexture('#ded5c2','skin'),
+  leather:makeSurfaceTexture('#c8b49a','leather'),
+  metal:makeSurfaceTexture('#d4d7d4','metal'),
+  wood:makeSurfaceTexture('#d3b995','wood'),
+  stone:makeSurfaceTexture('#d0d0c8','stone')
+};
+function texturedMaterial(color,texture,options={}){
+  return new THREE.MeshPhongMaterial({
+    color,map:texture,bumpMap:texture,bumpScale:options.bumpScale??.025,
+    shininess:options.shininess??8,flatShading:options.flatShading??false
+  });
+}
 const SKY=0xb6cbd6;
 scene.fog=new THREE.Fog(SKY,120,520);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -218,14 +271,14 @@ if(challenge.zombie){
 }
 const hemisphere=new THREE.HemisphereLight(0xdcecff,0x4f7d3c,challenge.zombie ? .55 : .85);scene.add(hemisphere);
 const sun=new THREE.DirectionalLight(0xfff0cc,challenge.zombie ? .3 : 1);sun.position.set(-50,70,20);sun.target.position.set(0,0,-30);scene.add(sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=1;sc_.far=260;sun.shadow.bias=-.0005;
+sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<=600?1024:2048,innerWidth<=600?1024:2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=1;sc_.far=260;sun.shadow.bias=-.0005;
 
 const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d');
 gx.fillStyle='#5d9a44';gx.fillRect(0,0,256,256);
 for(let i=0;i<2600;i++){gx.fillStyle='hsl('+(85+Math.random()*30)+','+(40+Math.random()*25)+'%,'+(28+Math.random()*22)+'%)';gx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,2+Math.random()*5)}
 for(let i=0;i<60;i++){gx.fillStyle=['#f6e05e','#ffffff','#c87bd6','#ef6a5a'][i%4];gx.beginPath();gx.arc(Math.random()*256,Math.random()*256,1.6,0,6.3);gx.fill()}
 const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(160,160);gt.anisotropy=8;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshPhongMaterial({map:gt,shininess:0}));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshPhongMaterial({map:gt,bumpMap:gt,bumpScale:.045,shininess:0}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 if(challenge.zombie)ground.material.color.set(0x514b50);
 
@@ -278,11 +331,20 @@ for(let i=0;i<14;i++){
 }
 // yurts
 function yurt(x,z){
-  const g=new THREE.Group(),wm=new THREE.MeshPhongMaterial({color:0xf3eee2,shininess:0});
+  const g=new THREE.Group(),wm=texturedMaterial(0xf3eee2,surfaceTextures.cloth,{bumpScale:.018,shininess:2});
   const w=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,1.7,16),wm);w.position.y=.85;g.add(w);
   const r=new THREE.Mesh(new THREE.ConeGeometry(2.7,1.5,16),wm);r.position.y=2.45;g.add(r);
-  const b=new THREE.Mesh(new THREE.CylinderGeometry(2.42,2.42,.25,16),new THREE.MeshPhongMaterial({color:0x567b91}));b.position.y=1.5;g.add(b);
-  const d=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.2),new THREE.MeshBasicMaterial({color:0x5a3418}));d.position.set(0,.7,2.41);g.add(d);
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(2.42,2.42,.25,16),texturedMaterial(0x567b91,surfaceTextures.cloth,{bumpScale:.014,shininess:4}));b.position.y=1.5;g.add(b);
+  const trim=new THREE.Mesh(new THREE.TorusGeometry(2.41,.045,5,32),new THREE.MeshPhongMaterial({color:0x385b68,shininess:24}));
+  trim.rotation.x=Math.PI/2;trim.position.y=1.58;g.add(trim);
+  const d=new THREE.Mesh(new THREE.BoxGeometry(.78,1.18,.08),texturedMaterial(0x56391f,surfaceTextures.wood,{bumpScale:.022,shininess:4}));d.position.set(0,.65,2.41);g.add(d);
+  const frameMat=texturedMaterial(0x9b754b,surfaceTextures.wood,{bumpScale:.018,shininess:12});
+  for(const side of [-1,1]){
+    const jamb=new THREE.Mesh(new THREE.BoxGeometry(.09,1.38,.1),frameMat);jamb.position.set(side*.47,.7,2.47);g.add(jamb);
+  }
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.02,.1,.11),frameMat);lintel.position.set(0,1.39,2.47);g.add(lintel);
+  const crown=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.13,12),new THREE.MeshPhongMaterial({color:0x8c704a,shininess:18}));
+  crown.position.y=3.16;g.add(crown);
   g.traverse(o=>o.castShadow=true);g.position.set(x,0,z);scene.add(g);
 }
 yurt(-22,-34);yurt(-30,-52);yurt(26,-44);yurt(36,-70);
@@ -315,7 +377,7 @@ yurt(-22,-34);yurt(-30,-52);yurt(26,-44);yurt(36,-70);
   trail.receiveShadow=true;landscape.add(trail);
 
   const stoneGeometry=new THREE.IcosahedronGeometry(1,1);
-  const stoneMaterials=[0x696b64,0x77766c,0x595c5d].map(color=>new THREE.MeshLambertMaterial({color}));
+  const stoneMaterials=[0x696b64,0x77766c,0x595c5d].map(color=>texturedMaterial(color,surfaceTextures.stone,{bumpScale:.045,shininess:2}));
   const stoneCount=190;
   const stones=stoneMaterials.map(material=>new THREE.InstancedMesh(stoneGeometry,material,stoneCount));
   const stoneSlots=[0,0,0];
@@ -342,7 +404,7 @@ yurt(-22,-34);yurt(-30,-52);yurt(26,-44);yurt(36,-70);
   }
   shrub.castShadow=true;landscape.add(shrub);
 
-  const fenceMaterial=new THREE.MeshPhongMaterial({color:0x705238,shininess:4});
+  const fenceMaterial=texturedMaterial(0x705238,surfaceTextures.wood,{bumpScale:.035,shininess:4});
   for(let i=0;i<18;i++){
     const z=-7-i*3.1,x=8.5+Math.sin(i*.115)*2.1+Math.sin(i*.037)*3;
     const post=new THREE.Mesh(new THREE.BoxGeometry(.14,1.15,.14),fenceMaterial);
@@ -354,7 +416,7 @@ yurt(-22,-34);yurt(-30,-52);yurt(26,-44);yurt(36,-70);
       }
     }
   }
-  const sign=new THREE.Group(),signWood=new THREE.MeshPhongMaterial({color:0x61452d});
+  const sign=new THREE.Group(),signWood=texturedMaterial(0x61452d,surfaceTextures.wood,{bumpScale:.03,shininess:4});
   const signPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,2.4,8),signWood);signPost.position.y=1.2;sign.add(signPost);
   const board=new THREE.Mesh(new THREE.BoxGeometry(1.7,.58,.13),new THREE.MeshPhongMaterial({color:0xa27b4f}));
   board.position.set(0,1.9,0);sign.add(board);
@@ -411,8 +473,15 @@ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1,8),pm);pole.castS
 const bowG=new THREE.Group();
 const bg=new THREE.TorusGeometry(.32,.016,6,24,Math.PI);bg.rotateZ(-Math.PI/2);bg.rotateY(Math.PI/2);
 const carvedBow=playerLook.bowSkin==='bow-nomad';
-const bowMaterial=new THREE.MeshPhongMaterial({color:carvedBow?0x8e492f:0x8a6748,shininess:carvedBow?55:15});
+const bowMaterial=texturedMaterial(carvedBow?0x8e492f:0x8a6748,surfaceTextures.wood,{bumpScale:.018,shininess:carvedBow?55:15});
 bowG.add(new THREE.Mesh(bg,bowMaterial));
+const bowGripMaterial=texturedMaterial(0x654333,surfaceTextures.leather,{bumpScale:.018,shininess:5});
+const bowGrip=new THREE.Mesh(new THREE.BoxGeometry(.065,.15,.07),bowGripMaterial);
+bowG.add(bowGrip);
+for(const y of [-.1,.1]){
+  const gripWrap=new THREE.Mesh(new THREE.TorusGeometry(.04,.009,5,12),carvedBow?new THREE.MeshPhongMaterial({color:0xe9bd70,shininess:85}):bowGripMaterial);
+  gripWrap.position.y=y;gripWrap.rotation.y=Math.PI/2;bowG.add(gripWrap);
+}
 if(carvedBow){
   const gold=new THREE.MeshPhongMaterial({color:0xe9bd70,shininess:100,emissive:0x281607});
   for(const y of [-.24,-.12,0,.12,.24]){
@@ -457,8 +526,8 @@ function makeArrow(){
 const nock=makeArrow();nock.rotation.y=Math.PI;nock.visible=false;bowG.add(nock);
 
 const zombieWeapon=new THREE.Group();
-const gunMat=new THREE.MeshPhongMaterial({color:0x303a3e,shininess:65,flatShading:true});
-const gripMat=new THREE.MeshPhongMaterial({color:0x654333,shininess:3});
+const gunMat=texturedMaterial(0x303a3e,surfaceTextures.metal,{bumpScale:.012,shininess:65,flatShading:true});
+const gripMat=texturedMaterial(0x654333,surfaceTextures.leather,{bumpScale:.022,shininess:3});
 const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.26,.22,.56),gunMat);
 gunBody.position.set(-.2,-.25,-.76);zombieWeapon.add(gunBody);
 const gunSlide=new THREE.Mesh(new THREE.BoxGeometry(.24,.13,.55),new THREE.MeshPhongMaterial({color:playerLook.weaponLevel?0x55584d:0x42484a,shininess:90}));
@@ -507,10 +576,10 @@ muzzleFlash.rotation.x=-Math.PI/2;
 muzzleFlash.position.set(-.2,-.22,-1.57);muzzleFlash.visible=false;zombieWeapon.add(muzzleFlash);
 zombieWeapon.position.set(-.22,0,0);
 camera.add(zombieWeapon);
-const zombieSkin=new THREE.MeshPhongMaterial({color:0x58634c,shininess:5,flatShading:true});
-const zombieClothes=new THREE.MeshPhongMaterial({color:0x292b31,shininess:1,flatShading:true});
-const zombieDark=new THREE.MeshPhongMaterial({color:0x171719,shininess:1});
-const zombieScar=new THREE.MeshPhongMaterial({color:0x633f3c,shininess:1});
+const zombieSkin=texturedMaterial(0x58634c,surfaceTextures.skin,{bumpScale:.035,shininess:5,flatShading:true});
+const zombieClothes=texturedMaterial(0x292b31,surfaceTextures.cloth,{bumpScale:.028,shininess:1,flatShading:true});
+const zombieDark=texturedMaterial(0x171719,surfaceTextures.leather,{bumpScale:.02,shininess:1});
+const zombieScar=texturedMaterial(0x633f3c,surfaceTextures.skin,{bumpScale:.025,shininess:1});
 const zombieTeeth=new THREE.MeshBasicMaterial({color:0xc9c4a4});
 const zombieEye=new THREE.MeshBasicMaterial({color:0xff321c});
 const giantArmorGeometry=new THREE.SphereGeometry(.25,10,8);
@@ -518,15 +587,15 @@ const giantArmorMaterial=new THREE.MeshPhongMaterial({color:0x453531,shininess:8
 const shieldMaterial=new THREE.MeshPhongMaterial({color:0x4bd4e4,emissive:0x155865,transparent:true,opacity:.32,shininess:100,side:THREE.DoubleSide});
 const shieldEdgeMaterial=new THREE.MeshBasicMaterial({color:0x8ef6ff,transparent:true,opacity:.8});
 const zombieGeometries={
-  head:new THREE.SphereGeometry(.27,12,10),
-  body:new THREE.CylinderGeometry(.28,.39,.84,10,1),
-  shoulder:new THREE.SphereGeometry(.19,9,7),
-  limb:new THREE.CylinderGeometry(.075,.11,.38,8),
-  hand:new THREE.SphereGeometry(.11,8,6),
+  head:new THREE.SphereGeometry(.27,16,12),
+  body:new THREE.CylinderGeometry(.28,.39,.84,14,2),
+  shoulder:new THREE.SphereGeometry(.19,12,9),
+  limb:new THREE.CylinderGeometry(.075,.11,.38,10),
+  hand:new THREE.SphereGeometry(.11,10,8),
   jaw:new THREE.BoxGeometry(.29,.13,.14),
-  arm:new THREE.CylinderGeometry(.075,.12,.43,8),
+  arm:new THREE.CylinderGeometry(.075,.12,.43,10),
   cuff:new THREE.BoxGeometry(.23,.18,.23),
-  leg:new THREE.CylinderGeometry(.11,.16,.48,8),
+  leg:new THREE.CylinderGeometry(.11,.16,.48,10),
   foot:new THREE.BoxGeometry(.23,.13,.34),
   neck:new THREE.CylinderGeometry(.09,.13,.2,8),
   socket:new THREE.SphereGeometry(.075,8,6),
@@ -543,10 +612,10 @@ const duelBot=new THREE.Group();
 const duelArena=new THREE.Group();
 const duelCoverBoxes=[];
 const duelArenaCenterZ=-13,duelArenaRadius=10.2;
-const botSkin=new THREE.MeshPhongMaterial({color:0xc3916c,shininess:14});
-const botClothes=new THREE.MeshPhongMaterial({color:0x355064,shininess:18});
-const botTrim=new THREE.MeshPhongMaterial({color:0xb78c50,shininess:35});
-const botHair=new THREE.MeshPhongMaterial({color:0x26201d,shininess:3});
+const botSkin=texturedMaterial(0xc3916c,surfaceTextures.skin,{bumpScale:.025,shininess:14});
+const botClothes=texturedMaterial(0x355064,surfaceTextures.cloth,{bumpScale:.025,shininess:12});
+const botTrim=texturedMaterial(0xb78c50,surfaceTextures.leather,{bumpScale:.018,shininess:35});
+const botHair=texturedMaterial(0x26201d,surfaceTextures.leather,{bumpScale:.02,shininess:3});
 const botGeometry={
   torso:new THREE.CylinderGeometry(.31,.4,.82,12),
   head:new THREE.SphereGeometry(.24,16,12),
@@ -557,6 +626,11 @@ const botGeometry={
 const botBow=new THREE.Group();
 const botBowArc=new THREE.Mesh(new THREE.TorusGeometry(.35,.028,8,24,Math.PI),botTrim);
 botBowArc.rotation.z=Math.PI/2;botBow.add(botBowArc);
+const botBowGrip=new THREE.Mesh(new THREE.BoxGeometry(.09,.17,.085),botHair);botBow.add(botBowGrip);
+for(const y of [-.11,.11]){
+  const wrap=new THREE.Mesh(new THREE.TorusGeometry(.052,.012,5,12),botTrim);
+  wrap.position.y=y;wrap.rotation.y=Math.PI/2;botBow.add(wrap);
+}
 const botBowString=new THREE.Line(
   new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-.35,0),new THREE.Vector3(0,.35,0)]),
   new THREE.LineBasicMaterial({color:0xe9e0ca})
@@ -672,6 +746,18 @@ function createDuelBot(){
   });
   const collar=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,6,16),botTrim);collar.position.y=1.52;collar.rotation.x=Math.PI/2;duelBot.add(collar);
   const belt=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,6,16),botTrim);belt.position.y=.86;belt.rotation.x=Math.PI/2;duelBot.add(belt);
+  const sashCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.25,1.56,-.11),new THREE.Vector3(-.14,1.35,-.28),
+    new THREE.Vector3(.05,1.12,-.32),new THREE.Vector3(.23,.91,-.17)
+  ]);
+  const sash=new THREE.Mesh(new THREE.TubeGeometry(sashCurve,14,.035,6,false),botTrim);duelBot.add(sash);
+  const pouchMat=texturedMaterial(0x563c2e,surfaceTextures.leather,{bumpScale:.018,shininess:5});
+  for(const x of [-.22,.22]){
+    const pouch=new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.09),pouchMat);
+    pouch.position.set(x,.78,-.29);duelBot.add(pouch);
+    const flap=new THREE.Mesh(new THREE.BoxGeometry(.14,.045,.1),botTrim);
+    flap.position.set(x,.87,-.3);duelBot.add(flap);
+  }
   const eyes=[-.075,.075].map(x=>{
     const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),new THREE.MeshBasicMaterial({color:0x171719}));
     eye.position.set(x,1.87,-.22);duelBot.add(eye);return eye;
@@ -687,6 +773,7 @@ function createDuelBot(){
   });
   [-.19,.19].forEach(x=>{
     const boot=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.36),botHair);boot.position.set(x,.1,-.05);duelBot.add(boot);
+    const toeCap=new THREE.Mesh(new THREE.BoxGeometry(.2,.07,.07),botTrim);toeCap.position.set(x,.1,-.235);duelBot.add(toeCap);
   });
   const quiver=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.58,8),botHair);quiver.position.set(.3,1.42,.24);quiver.rotation.z=-.22;duelBot.add(quiver);
   for(let i=0;i<4;i++){
@@ -704,9 +791,9 @@ function addDuelCover(width,height,depth,x,z,material){
   return mesh;
 }
 function createDuelArena(){
-  const stone=new THREE.MeshPhongMaterial({color:0x626568,shininess:8});
-  const darkStone=new THREE.MeshPhongMaterial({color:0x3b4146,shininess:5});
-  const timber=new THREE.MeshPhongMaterial({color:0x77583e,shininess:8});
+  const stone=texturedMaterial(0x626568,surfaceTextures.stone,{bumpScale:.04,shininess:8});
+  const darkStone=texturedMaterial(0x3b4146,surfaceTextures.stone,{bumpScale:.035,shininess:5});
+  const timber=texturedMaterial(0x77583e,surfaceTextures.wood,{bumpScale:.028,shininess:8});
   const band=new THREE.MeshPhongMaterial({color:0x9a784f,shininess:35});
   const floor=new THREE.Mesh(new THREE.CylinderGeometry(11.15,11.15,.06,48),darkStone);
   floor.position.set(0,.015,duelArenaCenterZ);floor.receiveShadow=true;duelArena.add(floor);
@@ -1107,7 +1194,7 @@ for(const [id,direction] of [['moveLeft',-1],['moveRight',1]]){
 }
 $('go').onclick=start;$('again').onclick=start;
 function resize(){
-  renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=600?1.5:2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=600?1.35:1.75));
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
   baseFov=challenge.zombie&&innerWidth<=600?56:60;camera.updateProjectionMatrix();
   zombieWeapon.scale.setScalar((innerWidth<=600?1.3:1.08)*(playerLook.weaponLevel?1.04:1));
