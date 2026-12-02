@@ -17,10 +17,14 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#9fc6c3;col
 .stat-right{text-align:right}
 #back{position:fixed;top:calc(env(safe-area-inset-top) + 15px);left:50%;transform:translateX(-50%);z-index:2;padding:8px 12px;border:1px solid #f5dfb566;border-radius:10px 3px;background:#10232bb8;color:var(--cream);text-decoration:none;font-size:11px;font-weight:750;white-space:nowrap;backdrop-filter:blur(8px)}
 #hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:max-content;max-width:80vw;text-align:center;color:#fff4db;font-size:12px;text-shadow:0 2px 6px #101c25;pointer-events:none}
+#drawMeter{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 49px);width:min(230px,52vw);height:8px;transform:translateX(-50%);overflow:hidden;border:1px solid #fff3d277;border-radius:10px;background:#10232b99;opacity:0;transition:opacity .12s;pointer-events:none}
+#drawMeter.active{opacity:1}
+#drawPower{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#86bbad,#e8c18c,#f09b62);box-shadow:0 0 10px #e8c18c88;transition:width .06s linear}
 #mobileControls{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:space-between;padding:0 20px calc(env(safe-area-inset-bottom) + 22px);pointer-events:none}
 .control-group{display:flex;gap:10px;pointer-events:auto}
 .control{display:grid;place-items:center;width:58px;height:58px;border:1px solid #f2d8ab88;border-radius:50%;background:linear-gradient(145deg,#344d50e8,#172d35e8);box-shadow:0 5px 16px #07141a66,inset 0 0 0 3px #ffffff0b;color:var(--cream);font-size:22px;font-weight:800;touch-action:none}
 #fire{width:72px;height:72px;background:linear-gradient(145deg,#edc988,#b87b58);color:#18242a;font-size:14px}
+#fire.active{background:linear-gradient(145deg,#fff0b5,#ed9c61);box-shadow:0 0 24px #ffd58a99}
 .overlay{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#304e50a8,#07151bd9 76%);backdrop-filter:blur(5px)}
 .overlay[hidden]{display:none}
 .card{width:min(440px,100%);padding:28px 24px;text-align:center;border:1px solid #efd6ab99;border-radius:20px 6px;background:linear-gradient(150deg,#213c45f5,#101f29f5);box-shadow:0 24px 70px #07131b88}
@@ -42,17 +46,18 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     <div class="stat stat-right">Лучший<strong id="best">0</strong><span id="lives">Ошибки: 0 / 3</span></div>
   </div>
 </div>
-<div id="hint">Нажимай, чтобы стрелять; двигайся по площадке, чтобы прицелиться</div>
+<div id="drawMeter" aria-label="Натяжение тетивы"><i id="drawPower"></i></div>
+<div id="hint">Удерживай, чтобы натянуть тетиву; веди пальцем для прицела и отпусти, чтобы выстрелить</div>
 <div id="mobileControls" aria-label="Управление">
   <div class="control-group"><button class="control" id="left" aria-label="Двигаться влево">◀</button><button class="control" id="right" aria-label="Двигаться вправо">▶</button></div>
-  <button class="control" id="fire" aria-label="Стрелять">СТРЕЛА</button>
+  <button class="control" id="fire" aria-label="Натянуть лук и выстрелить">ТЯНИ</button>
 </div>
 <div class="overlay" id="menu">
   <section class="card">
     <span class="eyebrow">АРКАДНОЕ ИСПЫТАНИЕ · 2D</span>
     <h1>Лётный рубеж</h1>
     <p>Птицы летят над долиной, а ты стреляешь по ним снизу. Передвигайся по площадке и попадай, пока они не улетели. Три упущенные птицы — конец раунда.</p>
-    <p>На телефоне двигайся кнопками и нажимай «Стрела». На компьютере используй A/D или ←/→ и пробел. Можно также нажимать прямо по птицам.</p>
+    <p>Удерживай экран, чтобы натянуть тетиву, наведи прицел и отпусти для выстрела. На телефоне двигайся кнопками, на компьютере — клавишами A/D или ←/→. Чем дольше натягиваешь, тем сильнее выстрел.</p>
     <button id="start">Начать игру</button>
     <a class="secondary" style="display:inline-block;margin:6px;padding:12px 16px;border-radius:10px 3px;color:#fff2d6;text-decoration:none" href="index.html?view=duel">В меню</a>
   </section>
@@ -70,7 +75,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
 (()=>{
   const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false});
   const $=id=>document.getElementById(id);
-  const state={width:0,height:0,dpr:1,playing:false,score:0,misses:0,wave:1,spawnIn:.6,fireIn:0,playerX:.5,keys:new Set(),birds:[],arrows:[],particles:[],clouds:[],last:performance.now(),time:0};
+  const state={width:0,height:0,dpr:1,playing:false,score:0,misses:0,wave:1,spawnIn:.6,fireIn:0,playerX:.5,keys:new Set(),birds:[],arrows:[],particles:[],clouds:[],last:performance.now(),time:0,drawing:null};
   const bestKey='zhaachy_birds_best';
   let best=0;
   try{best=Number(localStorage.getItem(bestKey))||0}catch{}
@@ -154,7 +159,23 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     ctx.fillStyle='#332c26';ctx.beginPath();ctx.arc(-1,-55,10,Math.PI,Math.PI*2);ctx.fill();
     ctx.fillStyle='#9f6747';ctx.fillRect(-18,-16,13,5);ctx.fillRect(6,-16,13,5);
     ctx.strokeStyle='#d4b377';ctx.lineWidth=3;ctx.beginPath();ctx.arc(19,-41,18,-1.15,1.15);ctx.stroke();
-    ctx.strokeStyle='#f3e7c9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,-57);ctx.lineTo(8,-25);ctx.stroke();
+    const bowX=x+19,bowY=y-41;
+    ctx.strokeStyle='#f3e7c9';ctx.lineWidth=1;
+    if(state.drawing){
+      const charge=Math.min(1,state.drawing.held/1.1),pull=charge*13;
+      ctx.beginPath();ctx.moveTo(8,-57);ctx.quadraticCurveTo(8-pull,-41,8,-25);ctx.stroke();
+      const angle=Math.atan2(state.drawing.targetY-bowY,state.drawing.targetX-bowX);
+      ctx.save();ctx.translate(8-pull,-41);ctx.rotate(angle+Math.PI/2);
+      ctx.strokeStyle='#f0d9a8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-29);ctx.stroke();
+      ctx.fillStyle='#f4e3bf';ctx.beginPath();ctx.moveTo(0,-34);ctx.lineTo(-3,-27);ctx.lineTo(3,-27);ctx.closePath();ctx.fill();
+      ctx.setLineDash([3,5]);ctx.strokeStyle='#fff0c477';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-36);ctx.lineTo(0,-Math.min(h*.68,Math.hypot(state.drawing.targetX-bowX,state.drawing.targetY-bowY)));ctx.stroke();ctx.setLineDash([]);
+      ctx.restore();
+      $('drawPower').style.width=`${charge*100}%`;$('drawMeter').classList.add('active');
+      $('fire').classList.add('active');
+    }else{
+      ctx.beginPath();ctx.moveTo(8,-57);ctx.lineTo(8,-25);ctx.stroke();
+      $('drawMeter').classList.remove('active');$('fire').classList.remove('active');
+    }
     ctx.restore();
   }
   function drawArrow(arrow){
@@ -176,18 +197,28 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     for(const particle of state.particles)drawParticles(particle);
     drawArcher();
   }
-  function shoot(targetX,targetY){
+  function shoot(targetX,targetY,power=0){
     if(!state.playing||state.fireIn>0)return;
     const x=state.playerX*state.width,y=state.height*.88-37;
     const dx=targetX-x,dy=targetY-y,length=Math.hypot(dx,dy)||1;
-    const speed=620;
+    const speed=420+Math.max(0,Math.min(1,power))*420;
     state.arrows.push({x,y,vx:dx/length*speed,vy:dy/length*speed,life:2.2});
     state.fireIn=.22;
   }
-  function shootNearest(){
-    if(!state.birds.length){shoot(state.playerX*state.width,state.height*.22);return}
-    const target=state.birds.reduce((nearest,bird)=>Math.hypot(bird.x-state.playerX*state.width,bird.y-state.height*.88)<Math.hypot(nearest.x-state.playerX*state.width,nearest.y-state.height*.88)?bird:nearest);
-    shoot(target.x,target.y);
+  function nearestBird(){
+    if(!state.birds.length)return{x:state.playerX*state.width,y:state.height*.22};
+    return state.birds.reduce((nearest,bird)=>Math.hypot(bird.x-state.playerX*state.width,bird.y-state.height*.88)<Math.hypot(nearest.x-state.playerX*state.width,nearest.y-state.height*.88)?bird:nearest);
+  }
+  function beginDraw(pointerId,targetX,targetY){
+    if(!state.playing||state.drawing)return;
+    const fallback=nearestBird();
+    state.drawing={pointerId,targetX:targetX??fallback.x,targetY:targetY??fallback.y,held:0};
+  }
+  function releaseDraw(pointerId,cancelled=false){
+    if(!state.drawing||state.drawing.pointerId!==pointerId)return;
+    const draw=state.drawing;state.drawing=null;
+    $('drawMeter').classList.remove('active');$('fire').classList.remove('active');
+    if(!cancelled)shoot(draw.targetX,draw.targetY,Math.min(1,draw.held/1.1));
   }
   function burst(x,y,color){
     for(let i=0;i<8;i++){
@@ -219,12 +250,13 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     $('result').hidden=false;
   }
   function startGame(){
-    state.score=0;state.misses=0;state.wave=1;state.spawnIn=.5;state.fireIn=0;state.playerX=.5;state.birds=[];state.arrows=[];state.particles=[];state.time=0;state.playing=true;state.last=performance.now();
+    state.score=0;state.misses=0;state.wave=1;state.spawnIn=.5;state.fireIn=0;state.playerX=.5;state.birds=[];state.arrows=[];state.particles=[];state.time=0;state.drawing=null;state.playing=true;state.last=performance.now();
     $('menu').hidden=true;$('result').hidden=true;hud();
   }
   function update(dt){
     if(!state.playing)return;
     state.time+=dt;state.fireIn=Math.max(0,state.fireIn-dt);
+    if(state.drawing)state.drawing.held=Math.min(1.1,state.drawing.held+dt);
     const move=(state.keys.has('ArrowLeft')||state.keys.has('KeyA')?-1:0)+(state.keys.has('ArrowRight')||state.keys.has('KeyD')?1:0);
     state.playerX=Math.max(.06,Math.min(.94,state.playerX+move*dt*.62));
     state.spawnIn-=dt;
@@ -263,24 +295,39 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   }
   canvas.addEventListener('pointerdown',event=>{
     if(!state.playing||event.button!==0)return;
-    const point=pointerToCanvas(event);shoot(point.x,point.y);event.preventDefault();
+    const point=pointerToCanvas(event);beginDraw(event.pointerId,point.x,point.y);
+    canvas.setPointerCapture(event.pointerId);event.preventDefault();
   });
+  addEventListener('pointermove',event=>{
+    if(!state.drawing||state.drawing.pointerId!==event.pointerId)return;
+    const point=pointerToCanvas(event);
+    state.drawing.targetX=point.x;state.drawing.targetY=point.y;
+  });
+  addEventListener('pointerup',event=>releaseDraw(event.pointerId));
+  addEventListener('pointercancel',event=>releaseDraw(event.pointerId,true));
   function bindMove(id,direction){
     const button=$(id);
-    const release=event=>{state.keys.delete(direction);button.releasePointerCapture?.(event.pointerId)};
+    const release=()=>state.keys.delete(direction);
     button.addEventListener('pointerdown',event=>{event.preventDefault();state.keys.add(direction);button.setPointerCapture(event.pointerId)});
     button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);
     button.addEventListener('lostpointercapture',()=>state.keys.delete(direction));
   }
   bindMove('left','ArrowLeft');bindMove('right','ArrowRight');
-  $('fire').addEventListener('pointerdown',event=>{event.preventDefault();shootNearest()});
+  $('fire').addEventListener('pointerdown',event=>{
+    event.preventDefault();
+    beginDraw(event.pointerId);
+    $('fire').setPointerCapture(event.pointerId);
+  });
   $('start').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
   addEventListener('keydown',event=>{
     if(['ArrowLeft','ArrowRight','KeyA','KeyD','Space'].includes(event.code)){state.keys.add(event.code);event.preventDefault()}
-    if(event.code==='Space'&&!event.repeat)shootNearest();
+    if(event.code==='Space'&&!event.repeat)beginDraw('keyboard');
   });
-  addEventListener('keyup',event=>state.keys.delete(event.code));
-  addEventListener('blur',()=>state.keys.clear());
+  addEventListener('keyup',event=>{
+    state.keys.delete(event.code);
+    if(event.code==='Space')releaseDraw('keyboard');
+  });
+  addEventListener('blur',()=>{state.keys.clear();if(state.drawing)releaseDraw(state.drawing.pointerId,true)});
   addEventListener('resize',resize);
   resize();hud();requestAnimationFrame(frame);
 })();
