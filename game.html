@@ -17,14 +17,26 @@ canvas{display:block}
 .big{font-family:"Unbounded",sans-serif;font-size:25px;font-weight:600;color:var(--gold)}
 #hp{font-size:12px!important;font-weight:800;letter-spacing:1px;color:var(--gold)!important}
 #clock{font-family:"Unbounded",sans-serif;font-size:20px;font-weight:700;color:var(--gold);text-shadow:0 0 18px rgba(232,193,140,.55)}
+#duelStatus{width:190px;font-size:10px;line-height:1.35}
+#duelRounds{margin-bottom:8px;color:var(--gold);font-family:"Unbounded",sans-serif;font-size:10px}
+.duel-health{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:6px;margin-top:5px;text-align:left;font-size:9px}
+.duel-health-track{height:7px;overflow:hidden;border-radius:8px;background:#0008;box-shadow:inset 0 0 0 1px #ffffff20}
+.duel-health-fill{display:block;width:100%;height:100%;border-radius:8px;background:linear-gradient(90deg,#d45d4e,#f1a37d);transition:width .2s}
+#botHpFill{background:linear-gradient(90deg,#b28a48,#f1d38f)}
+.duel-health b{text-align:right;color:var(--ink);font-size:9px}
 #menuButton{position:absolute;top:12px;left:50%;pointer-events:auto;transform:translateX(-50%);white-space:nowrap;margin:0;padding:10px 15px;border-color:rgba(232,193,140,.4);background:rgba(12,23,37,.82);color:var(--ink);backdrop-filter:blur(12px);text-decoration:none}
-#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0006}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0006;transition:width .12s,height .12s,margin .12s,border-color .12s}
+#cross:before{content:"";position:absolute;left:50%;top:50%;width:34px;height:1px;margin-left:-17px;background:#fff9;box-shadow:0 0 2px #000}
 #cross:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--gold);border-radius:50%;box-shadow:0 0 8px var(--gold)}
 #pw{position:absolute;left:50%;bottom:22px;width:min(300px,70vw);height:12px;margin-left:calc(min(300px,70vw)/-2);background:#0007;border-radius:8px;overflow:hidden}
 #pwf{height:100%;width:0;background:linear-gradient(90deg,#85bac6,var(--gold),var(--red))}
 #hint{position:absolute;left:0;right:0;bottom:42px;text-align:center;font-size:13px;text-shadow:0 1px 7px #07111c}
+#duelControls{position:fixed;inset:0;z-index:4;pointer-events:none}
+#duelMove{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:42px;display:flex;gap:12px;pointer-events:auto}
+#duelMove button{display:grid;place-items:center;width:68px;height:68px;margin:0;padding:0;border:1px solid #f3d9ae88;border-radius:50%;background:linear-gradient(145deg,#263f52e8,#101e2be8);box-shadow:0 5px 18px #0008,inset 0 0 0 3px #ffffff0b;color:#f7e6c9;font-size:25px;touch-action:none}
+#duelMove button.active{border-color:var(--gold);background:linear-gradient(145deg,#e1b976,#a96c4c);color:#182330;box-shadow:0 0 20px #e8c18c77}
 #toast{position:absolute;left:0;right:0;top:22%;text-align:center;font-family:"Unbounded",sans-serif;font-size:24px;font-weight:600;color:var(--ink);text-shadow:0 2px 10px #07111c;opacity:0;transition:opacity .25s}
-.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(51,81,100,.42),rgba(7,14,23,.78) 70%);padding:16px;box-sizing:border-box;backdrop-filter:blur(7px)}
+.ov{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(51,81,100,.42),rgba(7,14,23,.78) 70%);padding:16px;box-sizing:border-box;backdrop-filter:blur(7px)}
 .card{position:relative;width:min(460px,100%);box-sizing:border-box;overflow:hidden;background:linear-gradient(145deg,rgba(23,43,61,.97),rgba(10,21,34,.97));border:1px solid rgba(232,193,140,.72);outline:1px solid rgba(232,193,140,.16);outline-offset:5px;border-radius:20px 6px 20px 6px;padding:30px 28px;text-align:center;box-shadow:0 24px 70px rgba(3,10,18,.48),inset 0 1px rgba(255,241,218,.08)}
 .card:before{position:absolute;top:-115px;left:50%;width:260px;height:190px;border-radius:50%;background:rgba(226,177,119,.14);filter:blur(48px);content:"";pointer-events:none}
 .card>*{position:relative}
@@ -41,24 +53,63 @@ button:focus-visible{outline:3px solid var(--gold)}
 .mode-fact span{display:block;margin-top:4px;color:#aab8bc;font-size:9px}
 .hide{display:none}
 @media(max-width:500px){.box{top:8px;min-width:0;padding:8px 10px;font-size:11px}.big{font-size:20px}#menuButton{top:96px;padding:8px 12px;font-size:11px}#clock{font-size:17px}.card{padding:25px 19px}.card h1{font-size:22px}.card p{font-size:12px}.mode-fact span{font-size:8px}#hint{font-size:11px}}
+@media(max-width:600px){#duelMove{left:max(12px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom,0px) + 35px);gap:8px}#duelMove button{width:58px;height:58px;font-size:22px}#duelStatus{width:150px}.duel-health{grid-template-columns:24px 1fr 25px;gap:4px}}
+body.zombie-mode #cross{width:20px;height:20px;margin:-10px 0 0 -10px;border-color:#ffefb0;box-shadow:0 0 0 1px #180d0c,0 0 10px #ff5b32}
+body.zombie-mode #cross:before{width:30px;margin-left:-15px;background:#ffefb0}
+body.zombie-mode #cross:after{background:#ff5637;box-shadow:0 0 9px #ff321c}
+@media(max-width:600px){
+  #hud{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .box{top:calc(env(safe-area-inset-top,0px) + 8px);padding:7px 9px;font-size:10px;line-height:1.35}
+  #l{left:8px;min-width:110px}
+  #r{right:8px;min-width:102px}
+  .big{font-size:19px}
+  #hp{font-size:10px!important;letter-spacing:.3px}
+  #menuButton{top:calc(env(safe-area-inset-top,0px) + 9px);padding:7px 9px;font-size:9px}
+  #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:9%;right:9%;padding:7px 10px;border:1px solid #ffffff26;border-radius:12px;background:#10131bc9;font-size:10px;line-height:1.45}
+  #toast{top:30%;padding:0 14px;box-sizing:border-box;font-size:18px}
+  #pw{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+  body.zombie-mode #l,body.zombie-mode #r{min-width:0;padding:6px 8px}
+  body.duel-mode #l,body.duel-mode #r{min-width:0;padding:6px 8px}
+  body.duel-mode #hint,body.duel-mode #pw{display:none}
+  body.duel-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 90px)}
+  body.zombie-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 92px)}
+  body.zombie-mode #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:300px;margin:auto}
+}
+@media(max-width:360px){
+  #l{min-width:96px}
+  #r{min-width:92px}
+  body.zombie-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 104px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .box{top:calc(env(safe-area-inset-top,0px) + 5px);padding:5px 8px;font-size:10px}
+  #menuButton{top:calc(env(safe-area-inset-top,0px) + 6px);padding:6px 9px}
+  #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);font-size:10px}
+  #pw{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  body.zombie-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 58px)}
+}
 </style>
 </head>
 <body>
 <div id="hud">
   <div class="box" id="l"><div>Счёт</div><div class="big" id="sc">0</div><div id="lv">Этап 1</div><div id="sh">Стрелы: 0 / 10</div></div>
-  <div class="box" id="r"><div id="hp">3 / 3</div><div id="clock" class="hide">01:00</div><div id="wd">Ветер: штиль</div><div id="ds">Дистанция: 38 м</div></div>
+  <div class="box" id="r"><div id="hp">3 / 3</div><div id="clock" class="hide">01:00</div><div id="wd">Ветер: штиль</div><div id="ds">Дистанция: 38 м</div>
+    <div id="duelStatus" class="hide"><div id="duelRounds">Раунд 1 / 3 · 0 : 0</div><div class="duel-health"><span>Ты</span><span class="duel-health-track"><i class="duel-health-fill" id="playerHpFill"></i></span><b id="playerHpText">3/3</b></div><div class="duel-health"><span>Бот</span><span class="duel-health-track"><i class="duel-health-fill" id="botHpFill"></i></span><b id="botHpText">3/3</b></div></div>
+  </div>
   <a class="game-back" id="menuButton" href="index.html?view=duel">В меню испытаний</a>
   <div id="cross"></div>
   <div id="toast"></div>
-  <div id="hint">Зажми — натягивай тетиву, отпусти — стреляй</div>
+  <div id="hint">Удерживай в любом месте — натягивай; веди пальцем, чтобы осмотреться; отпусти — стреляй</div>
   <div id="pw"><div id="pwf"></div></div>
+  <div id="duelControls" class="hide" aria-label="Управление дуэлью">
+    <div id="duelMove"><button id="moveLeft" type="button" aria-label="Двигаться влево" aria-pressed="false">◀</button><button id="moveRight" type="button" aria-label="Двигаться вправо" aria-pressed="false">▶</button></div>
+  </div>
 </div>
 <div class="ov" id="menu"><div class="card">
   <span class="card-kicker">ЖАА ОЮНУ · ИСПЫТАНИЕ</span>
   <h1 id="modeTitle">Игры кочевников</h1>
   <p id="modeIntro">Стрельба из лука — старинное состязание кочевников. Тебя ждёт джайлоо среди гор Тянь-Шаня.</p>
   <div class="mode-facts"><div class="mode-fact"><b id="factDistance">38 м</b><span>дистанция</span></div><div class="mode-fact"><b id="factArrows">10</b><span>стрел</span></div><div class="mode-fact"><b id="factWind">Ветер</b><span>условия</span></div></div>
-  <p>Наведи прицел мышью или пальцем, зажми и отпусти. Чем дольше тянешь тетиву, тем сильнее и точнее выстрел.</p>
+  <p id="controlsText">Прицел всегда в центре. На телефоне удерживай любое место, чтобы натянуть тетиву, и веди пальцем, чтобы осмотреться; отпусти для выстрела. На компьютере целься мышью. Чем дольше тянешь тетиву, тем сильнее выстрел.</p>
   <p id="modeRules">Мишень движется, порывы ветра меняются после каждого выстрела. Три промаха или исчерпанные стрелы завершают состязание.</p>
   <p>Отдельная регистрация не нужна: профиль и достижения берутся из аккаунта основного меню.</p>
   <button id="go">Начать стрельбу</button>
@@ -77,15 +128,38 @@ button:focus-visible{outline:3px solid var(--gold)}
 (function(){
 const $=id=>document.getElementById(id);
 const challenges={
-  mountain:{title:'Горное стрельбище',intro:'Высотный рубеж среди гор Тянь-Шаня. Мишень движется, а ветер меняет направление.',distance:38,radius:.9,speed:.85,motion:2,wind:1.4,arrows:10},
-  wind:{title:'Встречный ветер',intro:'Сильные порывы срывают стрелу с курса. Рассчитывай поправку и не трать выстрелы зря.',distance:46,radius:.82,speed:1,motion:2.7,wind:3,arrows:9},
+  mountain:{title:'Горное стрельбище',intro:'Высотный рубеж среди гор Тянь-Шаня. Здесь лёгкий ветер и спокойно меняющиеся условия.',distance:38,radius:.9,speed:.85,motion:2,wind:1.2,gustInterval:[2.5,5],arrows:10},
+  duel:{title:'Дуэль с ботом',intro:'Победи в двух раундах из трёх. Удерживай экран или кнопку мыши, чтобы натянуть лук, веди палец или мышь для прицеливания и отпускай для выстрела. Кнопками направления обходи арену, пока не нажмёшь другую.',duel:true},
   tulpar:{title:'Тулпар',intro:'Быстрая цель уходит в сторону и меняет высоту. Лови момент для точного выстрела.',distance:35,radius:.76,speed:1.5,motion:5.2,wind:1.7,arrows:8},
-  range:{title:'Рубеж на время',intro:'За 30 секунд попади в мишень как можно больше раз. На испытание даётся 30 стрел.',distance:38,radius:1.05,speed:.8,motion:2.4,wind:1.4,arrows:30,duration:30,timed:true}
+  range:{title:'Рубеж на время',intro:'За 30 секунд попади в мишень как можно больше раз. На испытание даётся 30 стрел.',distance:38,radius:1.05,speed:.8,motion:2.4,wind:1.4,arrows:30,duration:30,timed:true},
+  zombie:{title:'Натиск зомби',intro:'Сложные волны: зомби крепче, а бронированные враги прикрыты щитом. Попадания в голову наносят больше урона, но не убивают сразу.',zombie:true}
 };
 const challenge=challenges[new URLSearchParams(location.search).get('mode')]||challenges.mountain;
+document.body.classList.toggle('zombie-mode',Boolean(challenge.zombie));
+document.body.classList.toggle('duel-mode',Boolean(challenge.duel));
+$('go').textContent=challenge.duel?'Начать дуэль':'Начать стрельбу';
+$('again').textContent=challenge.duel?'Новый матч':'Стрелять снова';
 $('modeTitle').textContent=challenge.title;
 $('modeIntro').textContent=challenge.intro;
-if(challenge.timed){
+if(challenge.zombie){
+  $('factDistance').textContent='Бесконечно';
+  $('factDistance').nextElementSibling.textContent='волны';
+  $('factArrows').textContent='∞';
+  $('factArrows').nextElementSibling.textContent='патроны';
+  $('factWind').textContent='Бонусы';
+  $('factWind').nextElementSibling.textContent='за зомби';
+  $('controlsText').textContent='Целься пальцем или мышью и нажимай, чтобы делать одиночные выстрелы из пистолета. Патроны бесконечные, между выстрелами есть короткая перезарядка.';
+  $('modeRules').textContent='Зомби стали выносливее: голова наносит повышенный урон, но потребуется несколько попаданий. Щит принимает 3–4 выстрела и разлетается осколками. Гиганты крепче и опаснее; если зомби доберётся вплотную — забег окончен. Улучшай пистолет и броню в магазине.';
+}else if(challenge.duel){
+  $('factDistance').textContent='3';
+  $('factDistance').nextElementSibling.textContent='раунда';
+  $('factArrows').textContent='3';
+  $('factArrows').nextElementSibling.textContent='здоровье';
+  $('factWind').textContent='2 победы';
+  $('factWind').nextElementSibling.textContent='до матча';
+  $('controlsText').textContent='Стреляй одинаково на телефоне и ПК: удерживай экран или кнопку мыши, чтобы натянуть лук, наведи прицел и отпусти для выстрела. Нажми ◀ или ▶, чтобы идти по кругу; выбранное направление сохранится, пока не нажмёшь другую сторону.';
+  $('modeRules').textContent='Матч состоит максимум из трёх раундов: у каждого бойца по 3 здоровья на раунд. Побеждает тот, кто первым выиграет два раунда. Бойцы обходят арену по кругу. Стены и ящики в центре останавливают стрелы и могут укрыть от выстрела.';
+}else if(challenge.timed){
   $('modeRules').textContent='Попадания считаются до конца таймера. У тебя 30 стрел; состязание завершится по истечении времени или после последнего выстрела.';
   $('factDistance').textContent=challenge.distance+' м';
   $('factArrows').textContent=challenge.arrows;
@@ -99,7 +173,8 @@ if(challenge.timed){
 }
 let playerLook={};
 try{playerLook=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch{}
-let best=0;try{best=+localStorage.getItem('zhaachy_best')||0}catch(e){}
+const bestKey=challenge.zombie?'zhaachy_zombie_best':challenge.duel?'zhaachy_duel_best':'zhaachy_best';
+let best=0;try{best=+localStorage.getItem(bestKey)||0}catch(e){}
 
 // ---------- sound ----------
 let AC;
@@ -130,12 +205,19 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMat
  vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 top,bot,sun;varying vec3 v;void main(){float h=clamp(v.y,0.,1.);vec3 c=mix(bot,top,pow(h,.55));float s=max(dot(normalize(v),normalize(sun)),0.);c+=vec3(1.,.85,.55)*(pow(s,600.)*2.+pow(s,12.)*.25);gl_FragColor=vec4(c,1.);}'}));
 sky.renderOrder=-1;scene.add(sky);
+if(challenge.zombie){
+ scene.fog.color.set(0x171820);scene.fog.near=28;scene.fog.far=150;
+ sky.material.uniforms.top.value.set(0x090b14);sky.material.uniforms.bot.value.set(0x29252b);
+}
 const camera=new THREE.PerspectiveCamera(60,1,.1,900);
 camera.rotation.order='YXZ';
 camera.position.set(0,1.6,0);
 scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xdcecff,0x4f7d3c,.85));
-const sun=new THREE.DirectionalLight(0xfff0cc,1);sun.position.set(-50,70,20);sun.target.position.set(0,0,-30);scene.add(sun,sun.target);
+if(challenge.zombie){
+  const zombieGlow=new THREE.PointLight(0xff382c,.8,20);zombieGlow.position.set(0,1.5,-5);camera.add(zombieGlow);
+}
+const hemisphere=new THREE.HemisphereLight(0xdcecff,0x4f7d3c,challenge.zombie ? .55 : .85);scene.add(hemisphere);
+const sun=new THREE.DirectionalLight(0xfff0cc,challenge.zombie ? .3 : 1);sun.position.set(-50,70,20);sun.target.position.set(0,0,-30);scene.add(sun,sun.target);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=1;sc_.far=260;sun.shadow.bias=-.0005;
 
 const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d');
@@ -145,6 +227,7 @@ for(let i=0;i<60;i++){gx.fillStyle=['#f6e05e','#ffffff','#c87bd6','#ef6a5a'][i%4
 const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(160,160);gt.anisotropy=8;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshPhongMaterial({map:gt,shininess:0}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+if(challenge.zombie)ground.material.color.set(0x514b50);
 
 // lake (Issyk-Kul feeling)
 const lake=new THREE.Mesh(new THREE.PlaneGeometry(420,130),new THREE.MeshBasicMaterial({color:0x2f86c9}));
@@ -203,6 +286,107 @@ function yurt(x,z){
   g.traverse(o=>o.castShadow=true);g.position.set(x,0,z);scene.add(g);
 }
 yurt(-22,-34);yurt(-30,-52);yurt(26,-44);yurt(36,-70);
+// Valley trail, roadside rocks and camp details add scale to the open landscape.
+{
+  const landscape=new THREE.Group();
+  const trailCanvas=document.createElement('canvas');trailCanvas.width=128;trailCanvas.height=256;
+  const trailContext=trailCanvas.getContext('2d');
+  trailContext.fillStyle='#806d51';trailContext.fillRect(0,0,128,256);
+  for(let i=0;i<1800;i++){
+    const shade=70+Math.floor(Math.random()*80),alpha=.12+Math.random()*.32;
+    trailContext.fillStyle=`rgba(${shade},${shade-10},${shade-24},${alpha})`;
+    trailContext.beginPath();trailContext.ellipse(Math.random()*128,Math.random()*256,.5+Math.random()*2,1+Math.random()*3,Math.random()*Math.PI,0,Math.PI*2);trailContext.fill();
+  }
+  const trailTexture=new THREE.CanvasTexture(trailCanvas);
+  trailTexture.wrapS=trailTexture.wrapT=THREE.RepeatWrapping;trailTexture.repeat.set(1,8);
+  trailTexture.anisotropy=8;
+  const positions=[],uvs=[],indices=[],trailPoints=[];
+  for(let i=0;i<=56;i++){
+    const z=-i*2.15,center=Math.sin(i*.115)*2.1+Math.sin(i*.037)*3,width=2.1+Math.sin(i*.16)*.35;
+    trailPoints.push({x:center,z});
+    positions.push(center-width,.045,z,center+width,.045,z);uvs.push(0,i/7,1,i/7);
+    if(i<56){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2)}
+  }
+  const trailGeometry=new THREE.BufferGeometry();
+  trailGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  trailGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  trailGeometry.setIndex(indices);trailGeometry.computeVertexNormals();
+  const trail=new THREE.Mesh(trailGeometry,new THREE.MeshPhongMaterial({map:trailTexture,shininess:1}));
+  trail.receiveShadow=true;landscape.add(trail);
+
+  const stoneGeometry=new THREE.IcosahedronGeometry(1,1);
+  const stoneMaterials=[0x696b64,0x77766c,0x595c5d].map(color=>new THREE.MeshLambertMaterial({color}));
+  const stoneCount=190;
+  const stones=stoneMaterials.map(material=>new THREE.InstancedMesh(stoneGeometry,material,stoneCount));
+  const stoneSlots=[0,0,0];
+  const shrubGeometry=new THREE.DodecahedronGeometry(.42,1);
+  const shrub=new THREE.InstancedMesh(shrubGeometry,new THREE.MeshLambertMaterial({color:0x47653d}),155);
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<stoneCount;i++){
+    const point=trailPoints[2+Math.floor(rnd()*53)],side=rnd()<.5?-1:1;
+    const distance=2.8+rnd()*10;
+    dummy.position.set(point.x+side*distance,.12+rnd()*.2,point.z+(rnd()-.5)*2);
+    dummy.rotation.set(rnd()*.7,rnd()*6,rnd()*.7);
+    dummy.scale.set(.22+rnd()*.85,.18+rnd()*.52,.24+rnd()*.8);
+    dummy.updateMatrix();
+    const materialIndex=Math.floor(rnd()*stones.length);
+    stones[materialIndex].setMatrixAt(stoneSlots[materialIndex]++,dummy.matrix);
+  }
+  stones.forEach((mesh,index)=>{mesh.count=stoneSlots[index];mesh.castShadow=true;mesh.receiveShadow=true;landscape.add(mesh)});
+  for(let i=0;i<155;i++){
+    const point=trailPoints[2+Math.floor(rnd()*53)],side=rnd()<.5?-1:1;
+    dummy.position.set(point.x+side*(3+rnd()*8),.28,point.z+(rnd()-.5)*2);
+    dummy.rotation.set(rnd()*.35,rnd()*6,rnd()*.35);
+    dummy.scale.set(.7+rnd(),.5+rnd()*.8,.7+rnd());
+    dummy.updateMatrix();shrub.setMatrixAt(i,dummy.matrix);
+  }
+  shrub.castShadow=true;landscape.add(shrub);
+
+  const fenceMaterial=new THREE.MeshPhongMaterial({color:0x705238,shininess:4});
+  for(let i=0;i<18;i++){
+    const z=-7-i*3.1,x=8.5+Math.sin(i*.115)*2.1+Math.sin(i*.037)*3;
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.14,1.15,.14),fenceMaterial);
+    post.position.set(x,.57,z);post.rotation.z=(rnd()-.5)*.1;post.castShadow=true;landscape.add(post);
+    if(i<17){
+      for(const y of [.42,.85]){
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,3.15),fenceMaterial);
+        rail.position.set(x,.57+y,z-1.55);rail.rotation.y=.035;rail.castShadow=true;landscape.add(rail);
+      }
+    }
+  }
+  const sign=new THREE.Group(),signWood=new THREE.MeshPhongMaterial({color:0x61452d});
+  const signPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,2.4,8),signWood);signPost.position.y=1.2;sign.add(signPost);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(1.7,.58,.13),new THREE.MeshPhongMaterial({color:0xa27b4f}));
+  board.position.set(0,1.9,0);sign.add(board);
+  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=192;
+  const signContext=signCanvas.getContext('2d');
+  signContext.fillStyle='#765333';signContext.fillRect(0,0,512,192);
+  signContext.strokeStyle='#e2c28b';signContext.lineWidth=10;signContext.strokeRect(10,10,492,172);
+  signContext.fillStyle='#f0dfb8';signContext.font='bold 76px sans-serif';signContext.textAlign='center';signContext.textBaseline='middle';
+  signContext.fillText('ЖАЙЛОО',256,98);
+  const signTexture=new THREE.CanvasTexture(signCanvas);
+  const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.48),new THREE.MeshBasicMaterial({map:signTexture}));
+  signFace.position.set(0,1.9,.071);sign.add(signFace);sign.position.set(-7,0,-12);sign.rotation.y=.28;landscape.add(sign);
+
+  const campfire=new THREE.Group(),coalMat=new THREE.MeshPhongMaterial({color:0x343436});
+  for(let i=0;i<9;i++){
+    const angle=i*Math.PI*2/9;
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.3,0),coalMat);
+    rock.position.set(Math.cos(angle)*.85,.2,Math.sin(angle)*.85);rock.scale.set(1,.7,.9);campfire.add(rock);
+  }
+  const logMaterial=new THREE.MeshPhongMaterial({color:0x57402d});
+  for(const angle of [Math.PI/4,-Math.PI/4]){
+    const log=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,1.35,8),logMaterial);
+    log.rotation.z=Math.PI/2;log.rotation.y=angle;log.position.y=.23;campfire.add(log);
+  }
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.38,1.25,8),new THREE.MeshBasicMaterial({color:0xe98737}));
+  flame.position.y=.8;campfire.add(flame);
+  const ember=new THREE.Mesh(new THREE.ConeGeometry(.19,.8,7),new THREE.MeshBasicMaterial({color:0xffd26b}));
+  ember.position.set(.03,.93,-.02);campfire.add(ember);
+  const fireLight=new THREE.PointLight(0xff9a43,1.1,14);fireLight.position.y=1.1;campfire.add(fireLight);
+  campfire.position.set(10,0,-25);landscape.add(campfire);
+  landscape.visible=!challenge.duel;scene.add(landscape);
+}
 
 // wind flag
 const pm=new THREE.MeshPhongMaterial({color:0x6b4423});
@@ -226,10 +410,41 @@ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1,8),pm);pole.castS
 // bow (attached to camera)
 const bowG=new THREE.Group();
 const bg=new THREE.TorusGeometry(.32,.016,6,24,Math.PI);bg.rotateZ(-Math.PI/2);bg.rotateY(Math.PI/2);
-bowG.add(new THREE.Mesh(bg,new THREE.MeshPhongMaterial({color:playerLook.bowSkin==='bow-nomad'?0xe0ae68:0x8a6748})));
+const carvedBow=playerLook.bowSkin==='bow-nomad';
+const bowMaterial=new THREE.MeshPhongMaterial({color:carvedBow?0x8e492f:0x8a6748,shininess:carvedBow?55:15});
+bowG.add(new THREE.Mesh(bg,bowMaterial));
+if(carvedBow){
+  const gold=new THREE.MeshPhongMaterial({color:0xe9bd70,shininess:100,emissive:0x281607});
+  for(const y of [-.24,-.12,0,.12,.24]){
+    const wrap=new THREE.Mesh(new THREE.TorusGeometry(.026,.009,6,16),gold);
+    wrap.position.set(.01,y,-.015);wrap.rotation.y=Math.PI/2;bowG.add(wrap);
+  }
+  for(const side of [-1,1]){
+    const ornament=new THREE.Mesh(new THREE.OctahedronGeometry(.034,1),gold);
+    ornament.position.set(.018,side*.18,.055);bowG.add(ornament);
+  }
+}
 const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));
 bowG.add(new THREE.Line(sGeo,new THREE.LineBasicMaterial({color:0xffffff})));
 bowG.position.set(.2,-.2,-.6);camera.add(bowG);
+const duelArmSkin=new THREE.MeshPhongMaterial({color:0xb98460,shininess:12});
+const duelArmCloth=new THREE.MeshPhongMaterial({color:0x344653,shininess:10});
+const duelArmTrim=new THREE.MeshPhongMaterial({color:0xc1965d,shininess:24});
+const duelArms=new THREE.Group();camera.add(duelArms);
+for(const side of [-1,1]){
+  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,.48,10),duelArmCloth);
+  sleeve.position.set(side*.48,-.4,-.54);sleeve.rotation.z=side*-.38;duelArms.add(sleeve);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.125,.025,6,14),duelArmTrim);
+  cuff.position.set(side*.48,-.58,-.54);cuff.rotation.set(Math.PI/2,0,side*-.38);duelArms.add(cuff);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),duelArmSkin);
+  hand.scale.set(1,.8,1.15);hand.position.set(side*.48,-.68,-.58);duelArms.add(hand);
+  if(playerLook.duelArmor){
+    const bracer=new THREE.Mesh(new THREE.BoxGeometry(.24,.22,.3),new THREE.MeshPhongMaterial({color:0x758087,shininess:85}));
+    bracer.position.set(side*.48,-.43,-.68);bracer.rotation.z=side*-.38;duelArms.add(bracer);
+    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshPhongMaterial({color:0xe1bd7d,shininess:100}));
+    rivet.position.set(side*.48,-.43,-.84);duelArms.add(rivet);
+  }
+}
 function makeArrow(){
   const g=new THREE.Group();
   const sh=new THREE.CylinderGeometry(.012,.012,.9,6);sh.rotateX(Math.PI/2);sh.translate(0,0,-.45);
@@ -241,20 +456,366 @@ function makeArrow(){
 }
 const nock=makeArrow();nock.rotation.y=Math.PI;nock.visible=false;bowG.add(nock);
 
+const zombieWeapon=new THREE.Group();
+const gunMat=new THREE.MeshPhongMaterial({color:0x303a3e,shininess:65,flatShading:true});
+const gripMat=new THREE.MeshPhongMaterial({color:0x654333,shininess:3});
+const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.26,.22,.56),gunMat);
+gunBody.position.set(-.2,-.25,-.76);zombieWeapon.add(gunBody);
+const gunSlide=new THREE.Mesh(new THREE.BoxGeometry(.24,.13,.55),new THREE.MeshPhongMaterial({color:playerLook.weaponLevel?0x55584d:0x42484a,shininess:90}));
+gunSlide.position.set(-.2,-.16,-.76);zombieWeapon.add(gunSlide);
+const gunBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.38,12),gunMat);
+gunBarrel.rotation.x=Math.PI/2;gunBarrel.position.set(-.2,-.22,-1.14);zombieWeapon.add(gunBarrel);
+const gunMuzzle=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.025,12),new THREE.MeshPhongMaterial({color:0x171b1c,shininess:40}));
+gunMuzzle.rotation.x=Math.PI/2;gunMuzzle.position.set(-.2,-.22,-1.34);zombieWeapon.add(gunMuzzle);
+const gunSight=new THREE.Mesh(new THREE.BoxGeometry(.045,.055,.07),gunMat);
+gunSight.position.set(-.2,-.065,-.99);zombieWeapon.add(gunSight);
+const gunFrontSight=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.05),gunMat);
+gunFrontSight.position.set(-.2,-.075,-1.02);zombieWeapon.add(gunFrontSight);
+const gunGrip=new THREE.Mesh(new THREE.BoxGeometry(.17,.3,.2),gripMat);
+gunGrip.position.set(-.2,-.49,-.68);gunGrip.rotation.x=-.2;zombieWeapon.add(gunGrip);
+const gripPanel=new THREE.Mesh(new THREE.BoxGeometry(.18,.17,.035),new THREE.MeshPhongMaterial({color:0x382820,shininess:10}));
+gripPanel.position.set(-.2,-.48,-.565);gripPanel.rotation.x=-.2;zombieWeapon.add(gripPanel);
+const triggerGuard=new THREE.Mesh(new THREE.TorusGeometry(.085,.012,6,14,Math.PI),gunMat);
+triggerGuard.position.set(-.2,-.36,-.79);triggerGuard.rotation.x=Math.PI/2;zombieWeapon.add(triggerGuard);
+const trigger=new THREE.Mesh(new THREE.BoxGeometry(.025,.11,.025),gunMat);
+trigger.position.set(-.2,-.35,-.73);trigger.rotation.z=-.2;zombieWeapon.add(trigger);
+if(playerLook.weaponLevel){
+  const upgradeMetal=new THREE.MeshPhongMaterial({color:playerLook.weaponLevel>1?0xd4a75d:0x9ca99e,shininess:110});
+  for(const z of [-.47,-1.02]){
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.065,.018,6,12),upgradeMetal);
+    band.rotation.x=Math.PI/2;band.position.set(-.2,-.22,z);zombieWeapon.add(band);
+  }
+  const sideRail=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,.36),upgradeMetal);
+  sideRail.position.set(-.064,-.19,-.77);zombieWeapon.add(sideRail);
+  if(playerLook.weaponLevel>1){
+    const optic=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.13,10),upgradeMetal);
+    optic.rotation.x=Math.PI/2;optic.position.set(-.2,-.055,-.78);zombieWeapon.add(optic);
+    const underbarrel=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.28),gunMat);
+    underbarrel.position.set(-.2,-.37,-.91);zombieWeapon.add(underbarrel);
+  }
+}
+const gunHand=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),gripMat);
+gunHand.scale.set(1,.75,1.3);gunHand.position.set(-.2,-.39,-.55);zombieWeapon.add(gunHand);
+if(playerLook.zombieArmor){
+  const wristGuard=new THREE.Mesh(new THREE.BoxGeometry(.3,.17,.22),new THREE.MeshPhongMaterial({color:0x58646a,shininess:85}));
+  wristGuard.position.set(-.2,-.5,-.47);zombieWeapon.add(wristGuard);
+  const wristStud=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshPhongMaterial({color:0xe0b86f,shininess:100}));
+  wristStud.position.set(-.2,-.5,-.585);zombieWeapon.add(wristStud);
+}
+const muzzleFlash=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,8),new THREE.MeshBasicMaterial({color:0xffd77b}));
+muzzleFlash.rotation.x=-Math.PI/2;
+muzzleFlash.position.set(-.2,-.22,-1.57);muzzleFlash.visible=false;zombieWeapon.add(muzzleFlash);
+zombieWeapon.position.set(-.22,0,0);
+camera.add(zombieWeapon);
+const zombieSkin=new THREE.MeshPhongMaterial({color:0x58634c,shininess:5,flatShading:true});
+const zombieClothes=new THREE.MeshPhongMaterial({color:0x292b31,shininess:1,flatShading:true});
+const zombieDark=new THREE.MeshPhongMaterial({color:0x171719,shininess:1});
+const zombieScar=new THREE.MeshPhongMaterial({color:0x633f3c,shininess:1});
+const zombieTeeth=new THREE.MeshBasicMaterial({color:0xc9c4a4});
+const zombieEye=new THREE.MeshBasicMaterial({color:0xff321c});
+const giantArmorGeometry=new THREE.SphereGeometry(.25,10,8);
+const giantArmorMaterial=new THREE.MeshPhongMaterial({color:0x453531,shininess:8});
+const shieldMaterial=new THREE.MeshPhongMaterial({color:0x4bd4e4,emissive:0x155865,transparent:true,opacity:.32,shininess:100,side:THREE.DoubleSide});
+const shieldEdgeMaterial=new THREE.MeshBasicMaterial({color:0x8ef6ff,transparent:true,opacity:.8});
+const zombieGeometries={
+  head:new THREE.SphereGeometry(.27,12,10),
+  body:new THREE.CylinderGeometry(.28,.39,.84,10,1),
+  shoulder:new THREE.SphereGeometry(.19,9,7),
+  limb:new THREE.CylinderGeometry(.075,.11,.38,8),
+  hand:new THREE.SphereGeometry(.11,8,6),
+  jaw:new THREE.BoxGeometry(.29,.13,.14),
+  arm:new THREE.CylinderGeometry(.075,.12,.43,8),
+  cuff:new THREE.BoxGeometry(.23,.18,.23),
+  leg:new THREE.CylinderGeometry(.11,.16,.48,8),
+  foot:new THREE.BoxGeometry(.23,.13,.34),
+  neck:new THREE.CylinderGeometry(.09,.13,.2,8),
+  socket:new THREE.SphereGeometry(.075,8,6),
+  eye:new THREE.SphereGeometry(.042,8,6),
+  tooth:new THREE.ConeGeometry(.025,.075,4),
+  scar:new THREE.BoxGeometry(.035,.18,.025),
+  claw:new THREE.ConeGeometry(.035,.17,5),
+  tear:new THREE.BoxGeometry(.24,.28,.035),
+  mouth:new THREE.BoxGeometry(.2,.12,.04)
+};
+const zombies=[],bonuses=[];
+const shieldDebris=[];
+const duelBot=new THREE.Group();
+const duelArena=new THREE.Group();
+const duelCoverBoxes=[];
+const duelArenaCenterZ=-13,duelArenaRadius=10.2;
+const botSkin=new THREE.MeshPhongMaterial({color:0xc3916c,shininess:14});
+const botClothes=new THREE.MeshPhongMaterial({color:0x355064,shininess:18});
+const botTrim=new THREE.MeshPhongMaterial({color:0xb78c50,shininess:35});
+const botHair=new THREE.MeshPhongMaterial({color:0x26201d,shininess:3});
+const botGeometry={
+  torso:new THREE.CylinderGeometry(.31,.4,.82,12),
+  head:new THREE.SphereGeometry(.24,16,12),
+  limb:new THREE.CylinderGeometry(.085,.12,.68,10),
+  leg:new THREE.CylinderGeometry(.12,.16,.78,10),
+  hand:new THREE.SphereGeometry(.1,10,8)
+};
+const botBow=new THREE.Group();
+const botBowArc=new THREE.Mesh(new THREE.TorusGeometry(.35,.028,8,24,Math.PI),botTrim);
+botBowArc.rotation.z=Math.PI/2;botBow.add(botBowArc);
+const botBowString=new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-.35,0),new THREE.Vector3(0,.35,0)]),
+  new THREE.LineBasicMaterial({color:0xe9e0ca})
+);
+botBow.add(botBowString);
+duelBot.add(botBow);scene.add(duelBot);
+const duelPlayerMaxHealth=playerLook.duelArmor?5:3;
+let botHealth=3,botShootIn=0,duelPlayerHealth=duelPlayerMaxHealth,botHitFlash=0,duelPlayerRounds=0,duelBotRounds=0,duelRound=1,duelRoundPauseUntil=0;
+let duelBotAngle=Math.PI,duelBotMoveDirection=1,duelBotDecisionIn=1.2,duelBotMoveSpeed=.34;
+let zombieKills=0,zombieSpawnIn=0,zombieSpawnSerial=0,playerHealth=5,damageCooldown=0,slowUntil=0,shotCooldown=0,muzzleFlashUntil=0,lastZombieHudSecond=-1,zombieArmorCharge=0;
+const bulletGeometry=new THREE.CylinderGeometry(.025,.045,.19,8);
+bulletGeometry.rotateX(Math.PI/2);
+const bulletMaterial=new THREE.MeshPhongMaterial({color:0xc9a05f,shininess:80});
+const tracerMaterial=new THREE.LineBasicMaterial({color:0xffb640,transparent:true,opacity:.95,depthWrite:false});
+const bonusMaterials={
+  health:{edge:new THREE.MeshPhongMaterial({color:0xb83f3c,shininess:90}),face:makeBonusFace('health')},
+  score:{edge:new THREE.MeshPhongMaterial({color:0xc49136,shininess:110}),face:makeBonusFace('score')},
+  slow:{edge:new THREE.MeshPhongMaterial({color:0x328ea9,shininess:85}),face:makeBonusFace('slow')}
+};
+function makeBonusFace(type){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
+  const ctx=canvas.getContext('2d');
+  const palettes={
+    health:{outer:'#ffb07d',inner:'#d84845',dark:'#681f2b',shine:'#fff1d2',mark:'+'},
+    score:{outer:'#fff0a8',inner:'#dda43d',dark:'#76511d',shine:'#fff9d6',mark:'★'},
+    slow:{outer:'#c6f7ff',inner:'#42b6d2',dark:'#15556e',shine:'#e5ffff',mark:'❄'}
+  };
+  const palette=palettes[type],gradient=ctx.createRadialGradient(64,48,8,96,96,106);
+  gradient.addColorStop(0,palette.outer);gradient.addColorStop(.58,palette.inner);gradient.addColorStop(1,palette.dark);
+  ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(96,96,92,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=palette.shine;ctx.lineWidth=7;ctx.beginPath();ctx.arc(96,96,82,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=palette.outer;ctx.lineWidth=3;ctx.beginPath();ctx.arc(96,96,66,0,Math.PI*2);ctx.stroke();
+  ctx.shadowColor=palette.dark;ctx.shadowBlur=8;ctx.fillStyle=palette.shine;
+  ctx.font='bold 92px "Segoe UI Symbol",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(palette.mark,96,96);
+  const texture=new THREE.CanvasTexture(canvas);texture.anisotropy=8;
+  return new THREE.MeshPhongMaterial({map:texture,shininess:95,emissive:type==='health'?0x381010:type==='score'?0x30200a:0x092a38});
+}
+const bonusCoinGeometry=new THREE.CylinderGeometry(.3,.3,.085,32);
+const bonusCoinRim=new THREE.TorusGeometry(.31,.035,8,28);
+const bonusStudGeometry=new THREE.SphereGeometry(.025,8,6);
+function makeZombie(){
+  const root=new THREE.Group(),head=new THREE.Mesh(zombieGeometries.head,zombieSkin);
+  const headPivot=new THREE.Group();headPivot.position.set(0,1.85,0);head.position.y=.02;head.rotation.z=-.16;headPivot.add(head);root.add(headPivot);
+  const body=new THREE.Mesh(zombieGeometries.body,zombieClothes);body.position.set(0,1.16,0);body.rotation.z=-.04;root.add(body);
+  const neck=new THREE.Mesh(zombieGeometries.neck,zombieSkin);neck.position.set(0,1.62,0);root.add(neck);
+  const shoulders=[-.34,.34].map(x=>{
+    const shoulder=new THREE.Mesh(zombieGeometries.shoulder,zombieClothes);shoulder.position.set(x,1.43,0);root.add(shoulder);return shoulder;
+  });
+  const eyes=[-.105,.105].map(x=>{
+    const socket=new THREE.Mesh(zombieGeometries.socket,zombieDark);socket.position.set(x,1.91,-.22);root.add(socket);
+    const eye=new THREE.Mesh(zombieGeometries.eye,zombieEye);eye.position.set(x,1.91,-.287);root.add(eye);return eye;
+  });
+  const mouth=new THREE.Mesh(zombieGeometries.mouth,zombieDark);mouth.position.set(0,1.68,-.25);root.add(mouth);
+  const jaw=new THREE.Mesh(zombieGeometries.jaw,zombieSkin);jaw.position.set(0,1.59,-.22);root.add(jaw);
+  for(const x of [-.075,-.025,.025,.075]){
+    const tooth=new THREE.Mesh(zombieGeometries.tooth,zombieTeeth);tooth.position.set(x,1.66,-.247);tooth.rotation.x=-Math.PI/2;root.add(tooth);
+  }
+  const scars=[[-.16,2.01,-.16], [.13,1.79,-.2]].map(([x,y,z],i)=>{
+    const scar=new THREE.Mesh(zombieGeometries.scar,zombieScar);scar.position.set(x,y,z);scar.rotation.z=i?-.55:.45;root.add(scar);return scar;
+  });
+  const tornCloth=new THREE.Mesh(zombieGeometries.tear,zombieDark);tornCloth.position.set(.19,1.12,-.213);tornCloth.rotation.z=.3;root.add(tornCloth);
+  const arms=[-.43,.43].map(x=>{
+    const pivot=new THREE.Group();pivot.position.set(x,1.48,0);
+    const arm=new THREE.Mesh(zombieGeometries.arm,zombieSkin);arm.position.y=-.22;pivot.add(arm);
+    const elbow=new THREE.Mesh(zombieGeometries.hand,zombieSkin);elbow.scale.set(.8,1,.8);elbow.position.y=-.44;pivot.add(elbow);
+    const cuff=new THREE.Mesh(zombieGeometries.cuff,zombieClothes);cuff.position.y=-.56;pivot.add(cuff);
+    const forearm=new THREE.Mesh(zombieGeometries.limb,zombieSkin);forearm.position.y=-.77;pivot.add(forearm);
+    const hand=new THREE.Mesh(zombieGeometries.hand,zombieSkin);hand.position.set(0,-.96,-.02);pivot.add(hand);
+    for(const clawX of [-.07,0,.07]){
+      const claw=new THREE.Mesh(zombieGeometries.claw,zombieDark);claw.position.set(clawX,-1.06,-.07);claw.rotation.x=-.25;pivot.add(claw);
+    }
+    root.add(pivot);return pivot;
+  });
+  const legs=[-.18,.18].map(x=>{
+    const pivot=new THREE.Group();pivot.position.set(x,.62,0);
+    const leg=new THREE.Mesh(zombieGeometries.leg,zombieDark);leg.position.y=-.24;pivot.add(leg);
+    const foot=new THREE.Mesh(zombieGeometries.foot,zombieDark);foot.position.set(0,-.48,-.06);pivot.add(foot);
+    root.add(pivot);return pivot;
+  });
+  return {root,arms,legs,head,headPivot,body,eyes,scars,jaw,shoulders};
+}
+function addZombieShield(model,health){
+  const shield=new THREE.Group();
+  const bubble=new THREE.Mesh(new THREE.SphereGeometry(.67,18,14),shieldMaterial.clone());
+  bubble.scale.set(1,1.48,.78);bubble.position.y=1.2;shield.add(bubble);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.61,.025,7,28),shieldEdgeMaterial);
+  ring.position.y=1.22;ring.scale.set(1,1.38,.8);shield.add(ring);
+  const ring2=new THREE.Mesh(new THREE.TorusGeometry(.49,.014,6,24),shieldEdgeMaterial);
+  ring2.position.y=1.23;ring2.scale.set(1,1.32,.82);shield.add(ring2);
+  const cracks=[];
+  for(let i=0;i<3;i++){
+    const points=[new THREE.Vector3(-.2+i*.14,1.55,-.48),new THREE.Vector3(-.12+i*.1,1.38,-.55),new THREE.Vector3(-.22+i*.2,1.2,-.55)];
+    const crack=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0xc7fbff,transparent:true,opacity:.8}));
+    crack.visible=false;shield.add(crack);cracks.push(crack);
+  }
+  model.root.add(shield);
+  return {group:shield,bubble,cracks,health,maxHealth:health};
+}
+function createDuelBot(){
+  const torso=new THREE.Mesh(botGeometry.torso,botClothes);torso.position.y=1.18;duelBot.add(torso);
+  const vest=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.61,10),botTrim);vest.position.set(0,1.22,-.015);duelBot.add(vest);
+  const tunicPanel=new THREE.Mesh(new THREE.BoxGeometry(.2,.48,.045),botClothes);tunicPanel.position.set(0,1.2,-.275);duelBot.add(tunicPanel);
+  const head=new THREE.Mesh(botGeometry.head,botSkin);head.position.y=1.84;duelBot.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.245,14,9,0,Math.PI*2,0,Math.PI*.52),botHair);hair.position.y=1.88;duelBot.add(hair);
+  const browMat=new THREE.MeshPhongMaterial({color:0x302822});
+  for(const x of [-.08,.08]){
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(.065,.022,.035),browMat);brow.position.set(x,1.94,-.207);duelBot.add(brow);
+  }
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.045,.12,6),botSkin);nose.position.set(0,1.81,-.245);nose.rotation.x=-Math.PI/2;duelBot.add(nose);
+  const ears=[-.245,.245].map(x=>{
+    const ear=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),botSkin);ear.position.set(x,1.84,0);duelBot.add(ear);return ear;
+  });
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,6,16),botTrim);collar.position.y=1.52;collar.rotation.x=Math.PI/2;duelBot.add(collar);
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,6,16),botTrim);belt.position.y=.86;belt.rotation.x=Math.PI/2;duelBot.add(belt);
+  const eyes=[-.075,.075].map(x=>{
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),new THREE.MeshBasicMaterial({color:0x171719}));
+    eye.position.set(x,1.87,-.22);duelBot.add(eye);return eye;
+  });
+  const limbs=[-.47,.47].map(x=>{
+    const arm=new THREE.Mesh(botGeometry.limb,botClothes);arm.position.set(x,1.25,0);arm.rotation.z=x<0?-.26:.26;duelBot.add(arm);
+    const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),botTrim);shoulder.position.set(x*1.04,1.48,0);duelBot.add(shoulder);
+    const bracer=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.24,8),botTrim);bracer.position.set(x*1.23,.99,-.025);bracer.rotation.z=x<0?-.26:.26;duelBot.add(bracer);
+    const hand=new THREE.Mesh(botGeometry.hand,botSkin);hand.position.set(x*1.12,.96,-.08);duelBot.add(hand);return arm;
+  });
+  const legs=[-.19,.19].map(x=>{
+    const leg=new THREE.Mesh(botGeometry.leg,botHair);leg.position.set(x,.43,0);duelBot.add(leg);return leg;
+  });
+  [-.19,.19].forEach(x=>{
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.36),botHair);boot.position.set(x,.1,-.05);duelBot.add(boot);
+  });
+  const quiver=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.58,8),botHair);quiver.position.set(.3,1.42,.24);quiver.rotation.z=-.22;duelBot.add(quiver);
+  for(let i=0;i<4;i++){
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.48,5),botTrim);shaft.position.set(.25+i*.035,1.72,.24);shaft.rotation.z=.12;duelBot.add(shaft);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.028,.09,5),botTrim);tip.position.set(.25+i*.035,1.99,.24);duelBot.add(tip);
+  }
+  botBow.position.set(-.58,1.2,-.12);
+  return {head,torso,vest,eyes,limbs,legs,ears};
+}
+const botParts=createDuelBot();
+function addDuelCover(width,height,depth,x,z,material){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),material);
+  mesh.position.set(x,height/2,z);mesh.castShadow=true;mesh.receiveShadow=true;duelArena.add(mesh);
+  duelCoverBoxes.push(new THREE.Box3().setFromObject(mesh));
+  return mesh;
+}
+function createDuelArena(){
+  const stone=new THREE.MeshPhongMaterial({color:0x626568,shininess:8});
+  const darkStone=new THREE.MeshPhongMaterial({color:0x3b4146,shininess:5});
+  const timber=new THREE.MeshPhongMaterial({color:0x77583e,shininess:8});
+  const band=new THREE.MeshPhongMaterial({color:0x9a784f,shininess:35});
+  const floor=new THREE.Mesh(new THREE.CylinderGeometry(11.15,11.15,.06,48),darkStone);
+  floor.position.set(0,.015,duelArenaCenterZ);floor.receiveShadow=true;duelArena.add(floor);
+  const boundary=new THREE.Mesh(new THREE.TorusGeometry(11.05,.095,8,64),band);
+  boundary.rotation.x=Math.PI/2;boundary.position.set(0,.09,duelArenaCenterZ);duelArena.add(boundary);
+  addDuelCover(3.2,1.3,.7,0,duelArenaCenterZ,stone);
+  addDuelCover(2.6,2.7,.8,-4.1,duelArenaCenterZ-2.3,darkStone);
+  addDuelCover(2.6,2.7,.8,4.1,duelArenaCenterZ+2.3,darkStone);
+  addDuelCover(1.05,1.05,1.05,-2.25,duelArenaCenterZ-1.6,timber);
+  addDuelCover(1.05,1.05,1.05,2.25,duelArenaCenterZ+1.6,timber);
+  addDuelCover(1.2,1.6,.65,-6.2,duelArenaCenterZ-2.2,stone);
+  addDuelCover(1.2,1.6,.65,6.2,duelArenaCenterZ+2.2,stone);
+  for(const x of [-4.1,4.1]){
+    const trim=new THREE.Mesh(new THREE.BoxGeometry(2.72,.12,.84),band);
+    trim.position.set(x,2.65,duelArenaCenterZ+(x<0?-2.3:2.3));trim.castShadow=true;duelArena.add(trim);
+  }
+  const arenaCanvas=document.createElement('canvas');arenaCanvas.width=256;arenaCanvas.height=256;
+  const arenaContext=arenaCanvas.getContext('2d');
+  arenaContext.fillStyle='#35383b';arenaContext.fillRect(0,0,256,256);
+  for(let i=0;i<420;i++){
+    const tone=42+Math.floor(Math.random()*42);
+    arenaContext.fillStyle=`rgba(${tone},${tone},${tone},${.14+Math.random()*.25})`;
+    arenaContext.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*14,1+Math.random()*7);
+  }
+  arenaContext.strokeStyle='#c19a61';arenaContext.lineWidth=7;arenaContext.strokeRect(12,12,232,232);
+  arenaContext.strokeStyle='#70634e';arenaContext.lineWidth=3;
+  arenaContext.beginPath();arenaContext.arc(128,128,78,0,Math.PI*2);arenaContext.moveTo(44,128);arenaContext.lineTo(212,128);arenaContext.moveTo(128,44);arenaContext.lineTo(128,212);arenaContext.stroke();
+  const arenaTexture=new THREE.CanvasTexture(arenaCanvas);arenaTexture.anisotropy=8;
+  floor.material=new THREE.MeshPhongMaterial({map:arenaTexture,color:0xb7b7b2,shininess:8});
+  const rubbleGeometry=new THREE.DodecahedronGeometry(1,0);
+  const rubble=new THREE.InstancedMesh(rubbleGeometry,new THREE.MeshLambertMaterial({color:0x77746b}),76);
+  const rubbleTransform=new THREE.Object3D();
+  for(let i=0;i<76;i++){
+    const angle=Math.random()*Math.PI*2,radius=8.3+Math.random()*2.2;
+    rubbleTransform.position.set(Math.sin(angle)*radius,.14,duelArenaCenterZ+Math.cos(angle)*radius);
+    rubbleTransform.rotation.set(Math.random()*.5,Math.random()*Math.PI,Math.random()*.5);
+    rubbleTransform.scale.set(.18+Math.random()*.42,.12+Math.random()*.32,.18+Math.random()*.42);
+    rubbleTransform.updateMatrix();rubble.setMatrixAt(i,rubbleTransform.matrix);
+  }
+  rubble.receiveShadow=true;duelArena.add(rubble);
+  const bannerCanvas=document.createElement('canvas');bannerCanvas.width=128;bannerCanvas.height=256;
+  const bannerContext=bannerCanvas.getContext('2d');
+  bannerContext.fillStyle='#7d4638';bannerContext.fillRect(0,0,128,256);
+  bannerContext.fillStyle='#c7a46d';bannerContext.fillRect(8,8,112,240);
+  bannerContext.fillStyle='#365567';bannerContext.fillRect(16,16,96,224);
+  bannerContext.strokeStyle='#e6ca94';bannerContext.lineWidth=5;bannerContext.strokeRect(22,22,84,212);
+  bannerContext.beginPath();bannerContext.moveTo(64,55);bannerContext.lineTo(91,106);bannerContext.lineTo(64,158);bannerContext.lineTo(37,106);bannerContext.closePath();bannerContext.stroke();
+  const bannerTexture=new THREE.CanvasTexture(bannerCanvas);
+  const bannerMaterial=new THREE.MeshPhongMaterial({map:bannerTexture,side:THREE.DoubleSide});
+  const fireMaterial=new THREE.MeshBasicMaterial({color:0xffa64c});
+  for(let i=0;i<6;i++){
+    const angle=i*Math.PI/3,radius=8.9,x=Math.sin(angle)*radius,z=duelArenaCenterZ+Math.cos(angle)*radius;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,2.6,8),timber);post.position.set(x,1.3,z);post.castShadow=true;duelArena.add(post);
+    const banner=new THREE.Mesh(new THREE.PlaneGeometry(.72,1.25),bannerMaterial);banner.position.set(x-.12,1.92,z);banner.rotation.y=angle+.35;duelArena.add(banner);
+    const torch=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,7),fireMaterial);torch.position.set(x,2.75,z);duelArena.add(torch);
+    const light=new THREE.PointLight(0xff9a51,.6,6);light.position.set(x,2.8,z);duelArena.add(light);
+  }
+  scene.add(duelArena);
+}
+createDuelArena();
+
 // ---------- game state ----------
 let state='menu',score=0,hits=0,lives=3,T=0,shotCount=0,remaining=challenge.duration||0,lastDisplayedSecond=-1;
 let dist=challenge.distance,R=challenge.radius,spd=challenge.speed,amp=challenge.motion,wind=0,baseY=2.4,gustAt=0;
-let aimYaw=0,aimPitch=.05,yaw=0,pitch=.05;
-let drawing=false,drawT=0,pw=0,arrows=[],lastShot=0;
+let aimYaw=0,aimPitch=.05,yaw=0,pitch=.05,playerX=0,duelMoveDirection=0,duelOrbitAngle=0,duelPlayerAngle=0,duelPlayerMoveSpeed=0;
+let drawing=false,drawT=0,pw=0,arrows=[],activePointerId=null,touchLook=false,lastPointerX=0,lastPointerY=0;
+let baseFov=60,weaponRecoil=0;
 
+function scheduleGust(){const [min,max]=challenge.gustInterval||[2.5,5];gustAt=T+min+Math.random()*(max-min)}
 function setLevel(){
   const difficulty=challenge.timed?0:hits;
   dist=Math.min(challenge.distance+difficulty*4,100);R=Math.max(.34,challenge.radius-difficulty*.025);
   spd=Math.min(challenge.speed+difficulty*.12,2.4);amp=Math.min(challenge.motion+difficulty*.45,10);
   wind=(Math.random()*2-1)*Math.min(challenge.wind+difficulty*.25,6.5);
-  gustAt=T+2.5+Math.random()*2.5;
+  scheduleGust();
 }
 function hud(){
+  if(challenge.duel){
+    $('sc').textContent=score;
+    $('lv').textContent=`Раунд ${duelRound} / 3 · Победы: ${duelPlayerRounds} : ${duelBotRounds}`;
+    $('sh').textContent='Лук: натяни';
+    $('sh').classList.remove('hide');
+    $('hp').classList.add('hide');
+    $('clock').classList.add('hide');
+    $('wd').classList.add('hide');
+    $('ds').classList.add('hide');
+    $('duelStatus').classList.remove('hide');
+    $('duelRounds').textContent=`Раунд ${duelRound} / 3 · ${duelPlayerRounds} : ${duelBotRounds}`;
+    $('playerHpText').textContent=`${Math.max(duelPlayerHealth,0)}/${duelPlayerMaxHealth}`;
+    $('botHpText').textContent=`${Math.max(botHealth,0)}/3`;
+    $('playerHpFill').style.width=`${Math.max(duelPlayerHealth,0)/duelPlayerMaxHealth*100}%`;
+    $('botHpFill').style.width=`${Math.max(botHealth,0)/3*100}%`;
+    return;
+  }
+  $('duelStatus').classList.add('hide');
+  $('ds').classList.remove('hide');
+  if(challenge.zombie){
+    $('sc').textContent=score;
+    $('lv').textContent=`Волна ${Math.floor(zombieKills/5)+1} · убито: ${zombieKills}`;
+    $('sh').textContent='Патроны: ∞';
+    $('sh').classList.remove('hide');
+    $('hp').classList.remove('hide');
+    $('clock').classList.add('hide');
+    $('wd').classList.add('hide');
+    $('hp').textContent=`Здоровье: ${Math.max(playerHealth,0)} / 5${playerLook.zombieArmor?` · броня ${zombieArmorCharge?'есть':'разбита'}`:''}`;
+    $('ds').textContent=`Зомби: ${zombies.length} · щиты: ${zombies.filter(z=>z.shield?.health>0).length}`;
+    return;
+  }
+  $('wd').classList.remove('hide');
   $('sc').textContent=score;$('lv').textContent=challenge.timed?'Попадания: '+hits:'Этап '+(hits+1);
   $('sh').textContent=`Стрелы: ${shotCount} / ${challenge.arrows}`;
   $('sh').classList.toggle('hide',!challenge.arrows);
@@ -270,30 +831,71 @@ let toastT;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,900)}
 
 function start(){
-  score=0;hits=0;lives=3;shotCount=0;T=0;remaining=challenge.duration||0;lastDisplayedSecond=-1;arrows.forEach(a=>scene.remove(a.m));arrows=[];setLevel();hud();
+  score=0;hits=0;lives=challenge.zombie?5:3;playerHealth=5;zombieArmorCharge=playerLook.zombieArmor?1:0;zombieKills=0;zombieSpawnIn=.8;zombieSpawnSerial=0;damageCooldown=0;slowUntil=0;shotCooldown=0;muzzleFlashUntil=0;lastZombieHudSecond=-1;
+  botHealth=3;duelPlayerHealth=duelPlayerMaxHealth;duelPlayerRounds=0;duelBotRounds=0;duelRound=1;duelRoundPauseUntil=0;
+  botShootIn=1.6;botHitFlash=0;playerX=0;duelMoveDirection=0;duelOrbitAngle=0;duelBotAngle=Math.PI;duelBotMoveDirection=Math.random()<.5?-1:1;duelBotDecisionIn=1.2;duelBotMoveSpeed=.34;camera.position.set(0,1.6,challenge.duel?duelArenaCenterZ+duelArenaRadius:0);
+  shotCount=0;T=0;remaining=challenge.duration||0;lastDisplayedSecond=-1;
+  arrows.forEach(removeProjectile);arrows=[];
+  zombies.forEach(z=>scene.remove(z.root));zombies.length=0;
+  bonuses.forEach(b=>scene.remove(b.mesh));bonuses.length=0;
+  const isZombie=Boolean(challenge.zombie);
+  const isDuel=Boolean(challenge.duel);
+  tg.visible=pole.visible=flag.visible=!(isZombie||isDuel);
+  duelBot.visible=isDuel;
+  duelArena.visible=isDuel;
+  duelArms.visible=isDuel;
+  bowG.visible=!isZombie;zombieWeapon.visible=isZombie;
+  $('duelControls').classList.toggle('hide',!isDuel);
+  setDuelDirection(0);
+  $('hint').textContent=isDuel?'Удерживай экран или кнопку мыши и отпусти для выстрела. ◀ ▶ — движение по кругу.':isZombie?'Целься пальцем или мышью; каждый щелчок или отпускание — один выстрел из пистолета.':'Удерживай в любом месте — натягивай и целься; отпусти — стреляй';
+  $('pw').classList.toggle('hide',isZombie||isDuel);
+  if(!isZombie&&!isDuel)setLevel();
+  duelBot.position.set(0,0,duelArenaCenterZ-duelArenaRadius);duelBot.rotation.y=Math.PI;
+  aimYaw=0;aimPitch=.05;yaw=0;pitch=.05;camera.fov=60;
+  hud();
   state='play';$('menu').classList.add('hide');$('over').classList.add('hide');
 }
 function end(){
   if(state!=='play')return;
-  state='over';drawing=false;
-  const nb=score>best;if(nb){best=score;try{localStorage.setItem('zhaachy_best',best)}catch(e){}}
+  state='over';drawing=false;activePointerId=null;touchLook=false;
+  $('duelControls').classList.add('hide');
+  const nb=score>best;if(nb){best=score;try{localStorage.setItem(bestKey,best)}catch(e){}}
   const reward=Math.min(5,Math.floor(hits/2));
   let profile;
   try{profile=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch{profile={}}
   profile.coins=(Number(profile.coins)||0)+reward;
   profile.games=(Number(profile.games)||0)+1;
-  profile.wins=(Number(profile.wins)||0)+(hits>=5?1:0);
-  profile.rating=Math.max(0,(Number(profile.rating)||0)+(hits>=5?5:hits>=2?1:0));
+  const won=challenge.duel?duelPlayerRounds>=2:hits>=5;
+  profile.wins=(Number(profile.wins)||0)+(won?1:0);
+  profile.rating=Math.max(0,(Number(profile.rating)||0)+(won?(challenge.duel?15:5):challenge.duel?-5:hits>=2?1:0));
   profile.bestScore=Math.max(Number(profile.bestScore)||0,score);
   try{localStorage.setItem('jaa-oyunu-state',JSON.stringify(profile))}catch(error){toast('Не удалось сохранить профиль на устройстве.')}
   const token=localStorage.getItem('jaa-api-token');
   if(token)fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(profile)})
     .then(response=>{if(!response.ok)throw new Error('Сервер отклонил сохранение профиля.')})
     .catch(()=>toast('Прогресс сохранён на устройстве, но не синхронизирован с сервером.'));
-  $('fin').textContent=challenge.timed
+  $('fin').textContent=challenge.zombie
+    ? `Ты продержался ${Math.floor(T)} сек. и победил ${zombieKills} зомби. Счёт: ${score}. Награда: ${reward} монет. `+(nb?'Новый рекорд!':'Рекорд: '+best+'.')
+    : challenge.duel
+    ? `${won?'Ты выиграл матч!':'Бот выиграл матч.'} Раунды: ${duelPlayerRounds} : ${duelBotRounds}. Награда: ${reward} монет. `+(nb?'Новый рекорд!':'Рекорд: '+best+'.')
+    : challenge.timed
     ? `За минуту — ${hits} ${hits===1?'попадание':'попаданий'} · счёт: ${score}. Награда: ${reward} монет. `+(nb?'Новый рекорд!':'Рекорд: '+best+'.')
     : `Счёт: ${score} · попаданий: ${hits}. Награда: ${reward} монет. `+(nb?'Новый рекорд!':'Рекорд: '+best+'.');
   setTimeout(()=>$('over').classList.remove('hide'),700);
+}
+function finishDuelRound(playerWon){
+  if(state!=='play')return;
+  if(playerWon)duelPlayerRounds++;else duelBotRounds++;
+  if(duelPlayerRounds>=2||duelBotRounds>=2){end();return}
+  duelRound++;
+  duelPlayerHealth=duelPlayerMaxHealth;botHealth=3;
+  duelRoundPauseUntil=T+1.35;
+  botShootIn=duelRoundPauseUntil-T+1.2;
+  playerX=0;duelMoveDirection=0;duelOrbitAngle=0;duelBotAngle=Math.PI;duelBotMoveDirection=Math.random()<.5?-1:1;duelBotDecisionIn=.8;camera.position.set(0,1.6,duelArenaCenterZ+duelArenaRadius);
+  arrows.forEach(removeProjectile);arrows=[];
+  duelBot.position.set(0,0,duelArenaCenterZ-duelArenaRadius);botHitFlash=0;
+  toast(`${playerWon?'Ты выиграл':'Бот выиграл'} раунд · начинаем раунд ${duelRound}`);
+  hud();
 }
 function onHit(d){
   if(state!=='play')return;
@@ -306,12 +908,157 @@ function onMiss(t){
   if(!challenge.timed)lives--;
   snd(140,.3,'sawtooth',.1,60);toast(t);hud();if(!challenge.timed&&lives<=0)end();
 }
+function spawnZombie(){
+  const model=makeZombie(),wave=Math.floor(zombieKills/5)+1;
+  const giant=wave>=2&&(zombieSpawnSerial%3===0||Math.random()<.24);
+  const size=giant?1.75:1;
+  model.root.scale.setScalar(size);
+  const shielded=wave>=2&&(zombieSpawnSerial%3===1||Math.random()<.3);
+  if(giant){
+    for(const x of [-.42,.42]){
+      const plate=new THREE.Mesh(giantArmorGeometry,giantArmorMaterial);plate.position.set(x,1.46,0);plate.scale.set(1.2,.72,.75);model.root.add(plate);
+      const spike=new THREE.Mesh(new THREE.ConeGeometry(.1,.34,6),zombieDark);spike.position.set(x,1.67,-.05);spike.rotation.z=x<0?.32:-.32;model.root.add(spike);
+    }
+  }
+  zombieSpawnSerial++;
+  model.root.position.set((Math.random()-.5)*9,0,-21-Math.random()*8);
+  model.root.rotation.y=Math.PI;
+  scene.add(model.root);
+  const zombie={...model,giant,damage:giant?2:1,health:giant?18+Math.min(wave*2,16):8+Math.min(wave,8),speed:giant?.78:Math.min(.82+Math.random()*.25+wave*.055,1.75),phase:Math.random()*Math.PI*2,shield:null};
+  if(shielded)zombie.shield=addZombieShield(zombie,3+Math.floor(Math.random()*2));
+  zombies.push(zombie);
+  hud();
+}
+function segmentDistanceSquared(start,end,point){
+  const segment=end.clone().sub(start),lengthSq=segment.lengthSq();
+  const amount=lengthSq?THREE.MathUtils.clamp(point.clone().sub(start).dot(segment)/lengthSq,0,1):0;
+  return point.distanceToSquared(start.clone().addScaledVector(segment,amount));
+}
+function segmentHitsDuelCover(start,end){
+  const displacement=end.clone().sub(start),distance=displacement.length();
+  if(!distance)return false;
+  const ray=new THREE.Ray(start,displacement.multiplyScalar(1/distance));
+  return duelCoverBoxes.some(box=>{
+    const point=ray.intersectBox(box,new THREE.Vector3());
+    return point!==null&&point.distanceTo(start)<=distance;
+  });
+}
+function dropBonus(position){
+  if(Math.random()>.34)return;
+  const types=['health','score','slow'],type=types[Math.floor(Math.random()*types.length)];
+  const mesh=new THREE.Group(),edge=bonusMaterials[type].edge,face=bonusMaterials[type].face;
+  const coin=new THREE.Mesh(bonusCoinGeometry,[edge,face,face]);
+  coin.rotation.x=Math.PI/2;coin.castShadow=true;coin.receiveShadow=true;mesh.add(coin);
+  const rim=new THREE.Mesh(bonusCoinRim,edge);rim.position.z=.025;mesh.add(rim);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,stud=new THREE.Mesh(bonusStudGeometry,edge);
+    stud.position.set(Math.cos(a)*.265,Math.sin(a)*.265,.052);mesh.add(stud);
+  }
+  mesh.position.copy(position);mesh.position.y=1;mesh.rotation.x=-.12;scene.add(mesh);
+  bonuses.push({mesh,type,phase:Math.random()*6});
+}
+function killZombie(z,headshot){
+  const position=z.root.position.clone();
+  scene.remove(z.root);zombies.splice(zombies.indexOf(z),1);
+  zombieKills++;score+=headshot?100:60;
+  snd(headshot?360:260,.18,'triangle',.24,headshot?120:95);
+  toast(headshot?'Зомби повержен выстрелами в голову! +100':'Зомби повержен! +60');
+  dropBonus(position);hud();
+}
+function removeProjectile(projectile){
+  scene.remove(projectile.m);
+  projectile.trailGeometry?.dispose();
+}
+function spawnBotArrow(){
+  const origin=new THREE.Vector3(duelBot.position.x,1.35,duelBot.position.z);
+  const missSpread=botHealth<=1?.12:.28;
+  const playerAngle=duelPlayerAngle,orbitVelocity=duelPlayerMoveSpeed,leadTime=.42;
+  const target=camera.position.clone().add(new THREE.Vector3(
+    Math.cos(playerAngle)*duelArenaRadius*orbitVelocity*leadTime+(Math.random()-.5)*missSpread*2,
+    (Math.random()-.5)*missSpread*1.5,
+    -Math.sin(playerAngle)*duelArenaRadius*orbitVelocity*leadTime
+  ));
+  const displacement=target.sub(origin),distance=displacement.length();
+  const velocity=28;
+  const direction=displacement.normalize();
+  direction.y+=4.9*distance/(velocity*velocity);
+  direction.normalize();
+  const arrow=makeArrow();
+  arrow.position.copy(origin);arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
+  scene.add(arrow);
+  arrows.push({m:arrow,v:direction.multiplyScalar(velocity),judged:false,stuck:false,life:2,botShot:true});
+  snd(360,.12,'triangle',.1,220);
+}
+function breakZombieShield(z){
+  const shield=z.shield;
+  if(!shield)return;
+  const center=shield.group.getWorldPosition(new THREE.Vector3());
+  for(let i=0;i<12;i++){
+    const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.12+Math.random()*.1),new THREE.MeshPhongMaterial({color:i%2?0x72e7f2:0xb4fbff,emissive:0x15434b,transparent:true,opacity:.95,shininess:100}));
+    shard.position.copy(center).add(new THREE.Vector3((Math.random()-.5)*.8,(Math.random()-.5)*1.5,(Math.random()-.5)*.5));
+    shard.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);scene.add(shard);
+    shieldDebris.push({mesh:shard,velocity:new THREE.Vector3((Math.random()-.5)*5,1+Math.random()*4,(Math.random()-.5)*4),life:.75+Math.random()*.45});
+  }
+  z.root.remove(shield.group);
+  shield.bubble.geometry.dispose();shield.bubble.material.dispose();
+  shield.group.children.filter(object=>object!==shield.bubble&&!object.isLine).forEach(object=>object.geometry.dispose());
+  shield.group.children.filter(object=>object.isLine).forEach(object=>{object.geometry.dispose();object.material.dispose()});
+  z.shield=null;
+  snd(180,.32,'sawtooth',.2,65);toast('Щит разрушен!');
+}
+function damageZombieShield(z){
+  const shield=z.shield;
+  if(!shield||shield.health<=0)return false;
+  shield.health--;
+  shield.bubble.material.opacity=.32+(.5-shield.health/shield.maxHealth)*.24;
+  shield.bubble.material.color.set(shield.health<=1?0xff8766:0x4bd4e4);
+  const crack=shield.cracks[shield.maxHealth-shield.health-1];
+  if(crack)crack.visible=true;
+  snd(300,.09,'triangle',.13,180);
+  if(shield.health<=0)breakZombieShield(z);
+  else toast(`Щит треснул · ${shield.health} попадания`);
+  hud();
+  return true;
+}
+function hitZombie(z,headshot){
+  hits++;
+  const damage=(1+Math.max(0,Math.min(2,Number(playerLook.weaponLevel)||0)))*(headshot?2:1);
+  z.health-=damage;score+=headshot?12:5;
+  if(z.health<=0)killZombie(z,headshot);
+  else{snd(headshot?280:220,.1,'triangle',.12,140);toast(`${headshot?'Попадание в голову':'Попадание в тело'} · осталось ${z.health} здоровья`);hud()}
+}
+function collectBonus(b){
+  if(b.type==='health'){
+    if(playerHealth<5){playerHealth++;lives=playerHealth;toast('Бонус: +1 здоровье')}
+    else{score+=50;toast('Здоровье полное · +50 очков')}
+  }else if(b.type==='score'){score+=100;toast('Бонус: +100 очков')}
+  else{slowUntil=T+6;toast('Бонус: зомби замедлены')}
+  scene.remove(b.mesh);bonuses.splice(bonuses.indexOf(b),1);hud();
+}
 function shoot(power){
-  if(state!=='play'||shotCount>=challenge.arrows)return;
-  shotCount++;hud();
+  if(state!=='play'||(!challenge.zombie&&!challenge.duel&&shotCount>=challenge.arrows))return;
+  if(challenge.duel&&T<duelRoundPauseUntil)return;
+  if(challenge.zombie&&T<shotCooldown)return;
+  if(!challenge.zombie&&!challenge.duel)shotCount++;
+  shotCooldown=T+(challenge.zombie ? 0.42 : 0);
+  hud();
   const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  if(challenge.zombie){
+    const bullet=new THREE.Group();
+    bullet.add(new THREE.Mesh(bulletGeometry,bulletMaterial));
+    const trailGeometry=new THREE.BufferGeometry();
+    trailGeometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,-.8],3));
+    bullet.add(new THREE.Line(trailGeometry,tracerMaterial));
+    bullet.position.copy(camera.position).addScaledVector(dir,.65);scene.add(bullet);
+    bullet.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
+    arrows.push({m:bullet,v:dir.multiplyScalar(115),judged:false,stuck:false,life:2,bullet:true,trailGeometry});
+    weaponRecoil=.13;
+    muzzleFlash.visible=true;muzzleFlashUntil=T+.07;muzzleFlash.scale.setScalar(1+Math.random()*.7);
+    snd(180,.09,'square',.12,95);
+    return;
+  }
   const a=makeArrow();a.position.copy(camera.position).addScaledVector(dir,.6);scene.add(a);
-  arrows.push({m:a,v:dir.multiplyScalar(45+45*power),judged:false,stuck:false,life:0});
+  arrows.push({m:a,v:dir.multiplyScalar(challenge.duel?35+45*power:45+45*power),judged:false,stuck:false,life:challenge.duel?2:0,playerShot:Boolean(challenge.duel)});
   snd(520,.18,'triangle',.18,180);
 }
 
@@ -320,23 +1067,59 @@ function aimFrom(e){
   const mx=e.clientX/innerWidth,my=e.clientY/innerHeight;
   aimYaw=-(mx-.5)*1.0;aimPitch=.06+(.5-my)*.5;
 }
-addEventListener('pointermove',aimFrom);
+function setDuelDirection(direction){
+  duelMoveDirection=direction;
+  $('moveLeft').classList.toggle('active',direction<0);
+  $('moveRight').classList.toggle('active',direction>0);
+  $('moveLeft').setAttribute('aria-pressed',String(direction<0));
+  $('moveRight').setAttribute('aria-pressed',String(direction>0));
+}
+addEventListener('pointermove',e=>{
+  if(activePointerId===e.pointerId&&touchLook){
+    const deltaX=e.clientX-lastPointerX;
+    aimYaw-=deltaX*.004;
+    aimPitch=Math.max(-.7,Math.min(.7,aimPitch-(e.clientY-lastPointerY)*.004));
+    lastPointerX=e.clientX;lastPointerY=e.clientY;
+  }else if(!touchLook&&e.pointerType==='mouse')aimFrom(e);
+});
 addEventListener('pointerdown',e=>{
-  if(e.target.tagName==='BUTTON')return;
-  aimFrom(e);if(state!=='play')return;
-  if(arrows.some(a=>!a.judged)){toast('Дождись результата выстрела');return}
+  if(e.target.closest('#duelMove')||e.button!==0||state!=='play'||activePointerId!==null)return;
+  if(e.target.closest('button,a'))return;
+  if(!challenge.zombie&&!challenge.duel&&arrows.some(a=>!a.judged)){toast('Дождись результата выстрела');return}
+  activePointerId=e.pointerId;touchLook=e.pointerType!=='mouse';lastPointerX=e.clientX;lastPointerY=e.clientY;
+  if(!touchLook)aimFrom(e);
   drawing=true;drawT=0;snd(160,.2,'sine',.05,260);
 });
 function release(){
   if(!drawing)return;drawing=false;
-  if(state==='play'&&pw>.15)shoot(pw);
+  if(state==='play')shoot(Math.max(pw,.15));
   pw=0;drawT=0;
 }
-addEventListener('pointerup',release);
-addEventListener('pointercancel',()=>{drawing=false;pw=0});
+addEventListener('pointerup',e=>{if(e.pointerId!==activePointerId)return;activePointerId=null;touchLook=false;release()});
+addEventListener('pointercancel',e=>{if(e.pointerId!==activePointerId)return;activePointerId=null;touchLook=false;drawing=false;pw=0;drawT=0});
+addEventListener('keydown',e=>{
+  if(['ArrowLeft','KeyA'].includes(e.code)){if(challenge.duel)setDuelDirection(-1);e.preventDefault()}
+  if(['ArrowRight','KeyD'].includes(e.code)){if(challenge.duel)setDuelDirection(1);e.preventDefault()}
+});
+for(const [id,direction] of [['moveLeft',-1],['moveRight',1]]){
+  $(id).addEventListener('pointerdown',event=>{event.preventDefault();setDuelDirection(direction)});
+  $(id).addEventListener('click',()=>setDuelDirection(direction));
+}
 $('go').onclick=start;$('again').onclick=start;
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();setLevel();hud();
+function resize(){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=600?1.5:2));
+  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
+  baseFov=challenge.zombie&&innerWidth<=600?56:60;camera.updateProjectionMatrix();
+  zombieWeapon.scale.setScalar((innerWidth<=600?1.3:1.08)*(playerLook.weaponLevel?1.04:1));
+}
+addEventListener('resize',resize);resize();
+duelBot.visible=Boolean(challenge.duel);
+duelArena.visible=Boolean(challenge.duel);
+duelArms.visible=Boolean(challenge.duel);
+if(challenge.zombie){tg.visible=pole.visible=flag.visible=false;bowG.visible=false;zombieWeapon.visible=true}
+else if(challenge.duel){tg.visible=pole.visible=flag.visible=false;duelBot.position.set(0,0,duelArenaCenterZ-duelArenaRadius);duelBot.rotation.y=Math.PI}
+else setLevel();
+hud();
 
 // ---------- loop ----------
 let last=performance.now();
@@ -349,42 +1132,203 @@ function loop(now){
     if(seconds!==lastDisplayedSecond){lastDisplayedSecond=seconds;hud()}
     if(remaining<=0)end();
   }
+  if(state==='play'&&challenge.zombie){
+    damageCooldown=Math.max(0,damageCooldown-dt);
+    if(zombieSpawnIn>0)zombieSpawnIn-=dt;
+    if(zombieSpawnIn<=0&&zombies.length<12){
+      spawnZombie();
+      zombieSpawnIn=Math.max(.7,2.5-(Math.floor(zombieKills/5))* .12);
+    }
+    const slowFactor=T<slowUntil ? .42 : 1;
+    for(const z of zombies){
+      z.root.position.z+=z.speed*slowFactor*(playerLook.zombieArmor?.88:1)*dt;
+      z.root.position.x*=Math.max(0,1-dt*.12);
+      z.phase+=dt*5;
+      z.arms[0].rotation.x=Math.sin(z.phase)*.55;
+      z.arms[1].rotation.x=-Math.sin(z.phase)*.55;
+      z.legs[0].rotation.x=-Math.sin(z.phase)*.4;
+      z.legs[1].rotation.x=Math.sin(z.phase)*.4;
+      z.headPivot.rotation.x=Math.sin(z.phase*.7)*.09;
+      z.jaw.rotation.x=(Math.sin(z.phase*1.6)+1)*.12;
+      z.root.rotation.z=Math.sin(z.phase*.5)*.035;
+      if(z.root.position.z>-.55){
+        scene.remove(z.root);zombies.splice(zombies.indexOf(z),1);
+        playerHealth=0;lives=0;
+        toast('Зомби добрался до тебя — забег окончен!');
+        hud();end();break;
+      }
+      if(zombieArmorCharge>0&&z.root.position.z>-1.8){
+        zombieArmorCharge=0;z.root.position.z=-5.4;playerHealth=Math.max(1,playerHealth-1);lives=playerHealth;
+        toast('Броня выдержала атаку и отбросила зомби!');
+        snd(100,.22,'sawtooth',.16,55);hud();
+      }
+    }
+    for(let i=bonuses.length-1;i>=0;i--){
+      const b=bonuses[i];
+      b.phase+=dt*3;b.mesh.position.z+=3.5*dt;b.mesh.position.x*=Math.max(0,1-dt*.35);
+      b.mesh.position.y=1+Math.sin(b.phase)*.12;b.mesh.rotation.y+=dt*1.5;
+      if(b.mesh.position.z> -1.5)collectBonus(b);
+    }
+  }
+  if(state==='play'&&challenge.duel&&T>=duelRoundPauseUntil){
+    duelPlayerMoveSpeed=duelMoveDirection*.48;
+    duelOrbitAngle+=duelPlayerMoveSpeed*dt;
+    duelPlayerAngle=duelOrbitAngle;
+    duelBotDecisionIn-=dt;
+    if(duelBotDecisionIn<=0){
+      const botPosition=new THREE.Vector3(
+        Math.sin(duelBotAngle)*duelArenaRadius,1.3,
+        duelArenaCenterZ+Math.cos(duelBotAngle)*duelArenaRadius
+      );
+      const threatened=arrows.some(arrow=>arrow.playerShot&&segmentDistanceSquared(arrow.m.position,arrow.m.position.clone().addScaledVector(arrow.v,.5),botPosition)<2.2);
+      const coverBlocksView=segmentHitsDuelCover(camera.position,botPosition);
+      if(threatened)duelBotMoveDirection=Math.random()<.5?-1:1;
+      else if(coverBlocksView)duelBotMoveDirection=duelBotAngle>duelPlayerAngle?1:-1;
+      else duelBotMoveDirection=Math.random()<.5?-1:1;
+      duelBotMoveSpeed=.24+Math.random()*.38;
+      duelBotDecisionIn=.9+Math.random()*1.5;
+    }
+    duelBotAngle+=duelBotMoveDirection*duelBotMoveSpeed*dt;
+    const botAngle=duelBotAngle;
+    camera.position.set(
+      Math.sin(duelPlayerAngle)*duelArenaRadius,
+      1.6,
+      duelArenaCenterZ+Math.cos(duelPlayerAngle)*duelArenaRadius
+    );
+    playerX=camera.position.x;
+    botShootIn-=dt;
+    if(botShootIn<=0){botShootIn=1.55+Math.random()*.55;spawnBotArrow()}
+    duelBot.position.set(
+      Math.sin(botAngle)*duelArenaRadius,
+      0,
+      duelArenaCenterZ+Math.cos(botAngle)*duelArenaRadius
+    );
+    duelBot.lookAt(camera.position.x,1.3,camera.position.z);
+    duelBot.rotation.y+=Math.PI;
+    botParts.limbs[0].rotation.x=Math.sin(T*2)*.12;
+    botParts.limbs[1].rotation.x=-Math.sin(T*2)*.12;
+    botParts.legs[0].rotation.x=-Math.sin(T*2)*.08;
+    botParts.legs[1].rotation.x=Math.sin(T*2)*.08;
+    botHitFlash=Math.max(0,botHitFlash-dt);
+    botParts.torso.material=botHitFlash>0?zombieScar:botClothes;
+    botParts.vest.material=botHitFlash>0?zombieScar:botTrim;
+  }
   // aim + draw
-  if(drawing){drawT+=dt;pw=Math.min(1,drawT/.9)}
-  const tire=drawing?Math.max(0,drawT-.68)*.012:0;
+  if(drawing){drawT+=dt;pw=challenge.zombie?0:Math.min(1,drawT/1.1)}
+  const tire=drawing&&!challenge.duel?Math.max(0,drawT-.68)*.012:0;
+  weaponRecoil=Math.max(0,weaponRecoil-dt*.85);
+  zombieWeapon.position.z=weaponRecoil;
+  if(muzzleFlash.visible){
+    muzzleFlash.scale.multiplyScalar(.82);
+    if(T>=muzzleFlashUntil)muzzleFlash.visible=false;
+  }
   yaw+=(aimYaw-yaw)*Math.min(1,dt*12);pitch+=(aimPitch-pitch)*Math.min(1,dt*12);
-  camera.rotation.set(pitch+Math.cos(T*23)*tire,yaw+Math.sin(T*31)*tire,0);
-  camera.fov=60-22*pw;camera.updateProjectionMatrix();
+  if(challenge.duel)camera.rotation.set(pitch,duelPlayerAngle+yaw,0);
+  else camera.rotation.set(pitch+Math.cos(T*23)*tire,yaw+Math.sin(T*31)*tire,0);
+  camera.fov=baseFov-22*pw;camera.updateProjectionMatrix();
   $('pwf').style.width=(pw*100)+'%';
   // bow string
   const p=sGeo.attributes.position,pull=pw*.28;
   p.setXYZ(0,0,.32,0);p.setXYZ(1,0,0,pull);p.setXYZ(2,0,-.32,0);p.needsUpdate=true;
   nock.visible=drawing&&state==='play';nock.position.set(0,0,pull-.9);
   // target movement
-  const tx=Math.sin(T*spd)*amp,ty=baseY+Math.sin(T*spd*1.35)*Math.min(.24+hits*.08,1.4);
-  tg.position.set(tx,ty,-dist);tg.scale.setScalar(R);tg.rotation.z=Math.sin(T*.8)*.16;
-  pole.scale.y=ty;pole.position.set(tx,ty/2,-dist-.12);
-  // flag
-  flag.scale.x=wind<0?-1:1;flag.rotation.z=Math.sin(T*6)*.12*Math.min(1,Math.abs(wind)/2)-.08*(Math.abs(wind)<.1?1:0);
-  flag.rotation.y=Math.abs(wind)<.1?1.2:0;
+  if(!challenge.zombie&&!challenge.duel){
+    const tx=Math.sin(T*spd)*amp,ty=baseY+Math.sin(T*spd*1.35)*Math.min(.24+hits*.08,1.4);
+    tg.position.set(tx,ty,-dist);tg.scale.setScalar(R);tg.rotation.z=Math.sin(T*.8)*.16;
+    pole.scale.y=ty;pole.position.set(tx,ty/2,-dist-.12);
+    flag.scale.x=wind<0?-1:1;flag.rotation.z=Math.sin(T*(6+Math.abs(wind)*2))*.12*Math.min(1,Math.abs(wind)/2)-.08*(Math.abs(wind)<.1?1:0);
+    flag.rotation.y=Math.abs(wind)<.1?1.2:0;
+  }
   // arrows
   for(const a of arrows){
+    if(state!=='play')continue;
     const m=a.m;
     if(a.stuck){a.life-=dt;if(a.life<=0){scene.remove(m);a.dead=true}continue}
-    a.v.y-=9.8*dt;a.v.x+=wind*dt;
-    const pr=m.position.clone();m.position.addScaledVector(a.v,dt);
-    m.lookAt(m.position.clone().add(a.v));
-    const tz=-dist;
-    if(!a.judged&&pr.z>tz&&m.position.z<=tz){
-      const f=(pr.z-tz)/(pr.z-m.position.z),x=pr.x+(m.position.x-pr.x)*f,y=pr.y+(m.position.y-pr.y)*f;
-      const d=Math.hypot(x-tg.position.x,y-tg.position.y)/R;a.judged=true;
-      if(d<1){m.position.set(x,y,tz);a.stuck=true;a.life=.9;onHit(d)}else onMiss('Мимо!');
+    const previous=m.position.clone();
+    if(a.bullet){
+      m.position.addScaledVector(a.v,dt);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),a.v.clone().normalize());
+    }else if(!a.playerShot&&!a.botShot){
+      a.v.y-=9.8*dt;a.v.x+=wind*dt;
+      m.position.addScaledVector(a.v,dt);
+      m.lookAt(m.position.clone().add(a.v));
     }
-    if(!a.stuck&&m.position.y<=0){m.position.y=0;a.stuck=true;a.life=1.5;if(!a.judged){a.judged=true;onMiss('Не долетела!')}}
+    if(a.bullet){
+      for(const z of zombies){
+        const size=z.giant?1.75:1;
+        const headPoint=z.root.position.clone().add(new THREE.Vector3(0,1.88*size,0));
+        const bodyPoint=z.root.position.clone().add(new THREE.Vector3(0,1.15*size,0));
+        const headshot=segmentDistanceSquared(previous,m.position,headPoint)<.095*size*size;
+        const bodyshot=!headshot&&segmentDistanceSquared(previous,m.position,bodyPoint)<.19*size*size;
+        if(!headshot&&!bodyshot)continue;
+        a.judged=true;a.dead=true;removeProjectile(a);
+        if(z.shield)damageZombieShield(z);
+        else hitZombie(z,headshot);
+        break;
+      }
+      a.life-=dt;
+      if(a.life<=0||m.position.length()>180){removeProjectile(a);a.dead=true}
+    }else if(a.playerShot){
+      a.v.y-=9.8*dt;
+      m.position.addScaledVector(a.v,dt);
+      m.lookAt(m.position.clone().add(a.v));
+      if(segmentHitsDuelCover(previous,m.position)){
+        a.dead=true;removeProjectile(a);toast('Стрела остановлена укрытием');
+      }else{
+        const headPoint=duelBot.position.clone().add(new THREE.Vector3(0,1.84,0));
+        const bodyPoint=duelBot.position.clone().add(new THREE.Vector3(0,1.18,0));
+        const headshot=segmentDistanceSquared(previous,m.position,headPoint)<.12;
+        const bodyshot=!headshot&&segmentDistanceSquared(previous,m.position,bodyPoint)<.3;
+        if(headshot||bodyshot){
+          a.judged=true;a.dead=true;removeProjectile(a);
+          botHealth--;hits++;score+=headshot?100:60;botHitFlash=.22;
+          snd(headshot?320:240,.15,'triangle',.2,110);
+          toast(headshot?'Попадание в голову!':'Попадание по боту!');
+          hud();
+          if(botHealth<=0){finishDuelRound(true);break}
+        }else{
+          a.life-=dt;
+          if(a.life<=0||m.position.y<0||m.position.length()>180){removeProjectile(a);a.dead=true}
+        }
+      }
+    }else if(a.botShot){
+      a.v.y-=9.8*dt;
+      m.position.addScaledVector(a.v,dt);
+      m.lookAt(m.position.clone().add(a.v));
+      if(segmentHitsDuelCover(previous,m.position)){
+        a.dead=true;removeProjectile(a);
+      }else if(segmentDistanceSquared(previous,m.position,camera.position.clone().add(new THREE.Vector3(0,0,-.25)))<.24){
+        a.judged=true;a.dead=true;removeProjectile(a);
+        duelPlayerHealth--;lives=duelPlayerHealth;
+        snd(100,.22,'sawtooth',.16,55);
+        toast('Стрела бота попала!');
+        hud();
+        if(duelPlayerHealth<=0){finishDuelRound(false);break}
+      }else{
+        a.life-=dt;
+        if(a.life<=0||m.position.z>2||m.position.y<0){removeProjectile(a);a.dead=true}
+      }
+    }else{
+      const tz=-dist;
+      if(!a.judged&&previous.z>tz&&m.position.z<=tz){
+        const f=(previous.z-tz)/(previous.z-m.position.z),x=previous.x+(m.position.x-previous.x)*f,y=previous.y+(m.position.y-previous.y)*f;
+        const d=Math.hypot(x-tg.position.x,y-tg.position.y)/R;a.judged=true;
+        if(d<1){m.position.set(x,y,tz);a.stuck=true;a.life=.9;onHit(d)}else onMiss('Мимо!');
+      }
+      if(!a.stuck&&m.position.y<=0){m.position.y=0;a.stuck=true;a.life=1.5;if(!a.judged){a.judged=true;onMiss('Не долетела!')}}
+    }
   }
   arrows=arrows.filter(a=>!a.dead);
-  if(state==='play'&&shotCount>=challenge.arrows&&arrows.every(a=>a.judged))end();
-  if(state==='play'&&T>=gustAt){wind=(Math.random()*2-1)*Math.min(challenge.wind+hits*.25,6.5);gustAt=T+2.5+Math.random()*2.5;hud()}
+  for(let i=shieldDebris.length-1;i>=0;i--){
+    const debris=shieldDebris[i];debris.life-=dt;
+    debris.velocity.y-=9.8*dt;debris.mesh.position.addScaledVector(debris.velocity,dt);
+    debris.mesh.rotation.x+=dt*7;debris.mesh.rotation.y+=dt*9;
+    debris.mesh.material.opacity=Math.max(0,debris.life/1.2);
+    if(debris.life<=0){scene.remove(debris.mesh);debris.mesh.geometry.dispose();debris.mesh.material.dispose();shieldDebris.splice(i,1)}
+  }
+  if(state==='play'&&!challenge.zombie&&!challenge.duel&&shotCount>=challenge.arrows&&arrows.every(a=>a.judged))end();
+  if(state==='play'&&!challenge.zombie&&!challenge.duel&&T>=gustAt){wind=(Math.random()*2-1)*Math.min(challenge.wind+hits*.25,6.5);scheduleGust();hud()}
+  if(state==='play'&&challenge.zombie&&Math.floor(T)!==lastZombieHudSecond){lastZombieHudSecond=Math.floor(T);hud()}
   renderer.render(scene,camera);
 }
 requestAnimationFrame(loop);

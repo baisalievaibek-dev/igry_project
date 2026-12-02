@@ -1,5 +1,8 @@
 let backendToken = localStorage.getItem("jaa-api-token") || "";
 let authMode = "login";
+let rankingLoaded = false;
+let rankingRequest = null;
+let lastSyncedRating = state.rating;
 
 async function backendApi(path, options = {}) {
   const response = await fetch(path, {
@@ -23,7 +26,16 @@ const originalSaveState = saveState;
 saveState = function () {
   originalSaveState();
   if (backendToken) {
-    backendApi("/api/profile", { method: "PUT", body: JSON.stringify(state) }).catch(() => {});
+    const ratingChanged = state.rating !== lastSyncedRating;
+    lastSyncedRating = state.rating;
+    backendApi("/api/profile", { method: "PUT", body: JSON.stringify(state) })
+      .then(() => {
+        if (ratingChanged) {
+          rankingLoaded = false;
+          loadRanking(true);
+        }
+      })
+      .catch(() => {});
   }
 };
 
@@ -31,14 +43,35 @@ async function syncBackendProfile() {
   if (!backendToken) return;
   try {
     const data = await backendApi("/api/me");
+    window.currentPlayerName = data.user.username;
     Object.assign(state, data.profile);
+    lastSyncedRating = state.rating;
     originalSaveState();
+    render();
+    loadRanking();
   } catch {
     backendToken = "";
     localStorage.removeItem("jaa-api-token");
     showBackendAuth();
   }
 }
+
+async function loadRanking(force = false) {
+  if (!backendToken || rankingRequest || (rankingLoaded && !force)) return rankingRequest;
+  rankingRequest = backendApi("/api/ranking")
+    .then(data => {
+      if (!Array.isArray(data.ranking)) throw new Error("Сервер вернул неверный формат рейтинга.");
+      rankingLoaded = true;
+      window.setLiveRanking?.(data.ranking);
+    })
+    .catch(error => {
+      window.setLiveRanking?.(null, error.message || "Не удалось загрузить рейтинг.");
+    })
+    .finally(() => { rankingRequest = null; });
+  return rankingRequest;
+}
+
+window.addEventListener("ranking-request", event => loadRanking(Boolean(event.detail?.refresh)));
 
 const authForm = document.getElementById("authForm");
 const authSwitch = document.getElementById("authSwitch");
@@ -61,10 +94,15 @@ authForm?.addEventListener("submit", async event => {
     const data = await backendApi(path, { method: "POST", body: JSON.stringify({ username, password }) });
     backendToken = data.token;
     localStorage.setItem("jaa-api-token", backendToken);
+    window.currentPlayerName = data.user.username;
     Object.assign(state, data.profile);
+    lastSyncedRating = state.rating;
     originalSaveState();
     hideBackendAuth();
-    showToast(authMode === "login" ? `Добро пожаловать, ${data.user.username}!` : "Аккаунт готов к игре.");
+    render();
+    showToast(authMode === "login" ? `Добро пожаловать, ${data.user.username}!` : "Аккаунт готов к игре. Начальный рейтинг — 1 000 очков.");
+    rankingLoaded = false;
+    loadRanking(true);
   } catch (error) {
     errorEl.textContent = error.message;
   }
