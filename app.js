@@ -5,7 +5,7 @@ const startView = new URLSearchParams(location.search).get("view") === "duel" ? 
 
 const initialState = {
   coins: 374,
-  rating: 12450,
+  rating: 1000,
   wins: 38,
   tournaments: 3,
   games: 52,
@@ -15,6 +15,9 @@ const initialState = {
   targetSkin: "target-default",
   arrowSkin: "arrow-default",
   bowSkin: "bow-default",
+  weaponLevel: 0,
+  zombieArmor: false,
+  duelArmor: false,
   tournamentEntries: [],
   seenNotifications: false,
   soundEnabled: false,
@@ -34,6 +37,8 @@ const state = loadState();
 let activeView = startView;
 let tournamentTab = "active";
 let rankingTab = "general";
+let liveRanking = null;
+let liveRankingError = "";
 let shopTab = "all";
 let friendsTab = "friends";
 let profileTab = "stats";
@@ -51,16 +56,14 @@ const tournaments = [
   { id: "champions", name: "Кубок чемпионов", subtitle: "Итоги уже подведены", prize: "250 000", status: "Завершён", statusClass: "ended", date: "17–22 ноября", icon: "trophy", kind: "results" }
 ];
 
-const players = [
-  ["1", "NurKamil", 17870], ["2", "ArzatkcG", 16420], ["3", "Beka_007", 15300],
-  ["4", "JaaPlayer", 12450], ["5", "Islam1337", 11870], ["6", "Itenko", 10650],
-  ["7", "Adya", 9650], ["8", "KG_Prd", 8122], ["9", "Nursultan", 6110], ["10", "Zhato", 4890]
-];
-
 const shopItems = [
   { id: "target-gold", name: "Мишень «Золотой узор»", detail: "Орнамент кочевников и сияющие кольца", icon: "target", price: 240, category: "skins", slot: "target", slotLabel: "targetSkin" },
   { id: "arrow-tulpar", name: "Стрелы «Тулпар»", detail: "Золотое оперение с красным акцентом", icon: "arrow", price: 160, category: "skins", slot: "arrow", slotLabel: "arrowSkin" },
-  { id: "bow-nomad", name: "Лук «Кочевник»", detail: "Резной лук с традиционным орнаментом", icon: "bow", price: 320, category: "skins", slot: "bow", slotLabel: "bowSkin" },
+  { id: "bow-nomad", name: "Лук «Кочевник»", detail: "Резной 3D-лук с золотыми узорами", icon: "bow", price: 650, category: "skins", slot: "bow", slotLabel: "bowSkin" },
+  { id: "pistol-upgrade-1", name: "Усиленный пистолет", detail: "Детализированный пистолет · урон ×2", icon: "target", price: 850, category: "weapons", upgrade: "weaponLevel", level: 1 },
+  { id: "pistol-upgrade-2", name: "Пистолет «Буря»", detail: "Тяжёлый ствол и урон ×3", icon: "target", price: 1700, category: "weapons", upgrade: "weaponLevel", level: 2 },
+  { id: "zombie-armor", name: "Броня охотника", detail: "В режиме зомби даёт второй шанс при атаке вплотную", icon: "shield", price: 900, category: "armor", upgrade: "zombieArmor" },
+  { id: "duel-armor", name: "Доспех дуэлянта", detail: "Добавляет 2 здоровья в каждом раунде дуэли", icon: "shield", price: 1000, category: "armor", upgrade: "duelArmor" },
   { id: "starter", name: "Набор стрелка", detail: "Лук, стрелы и подарок новичку", icon: "gift", price: 180, category: "packs" },
   { id: "coins-500", name: "500 монет", detail: "Монеты для игровых покупок", icon: "coin", price: 0, category: "currency", reward: 500 },
   { id: "coins-1200", name: "1 200 монет", detail: "Выгодный запас монет", icon: "coin", price: 0, category: "currency", reward: 1200 }
@@ -79,6 +82,7 @@ const iconPaths = {
   mountain: '<path d="m2 20 7-13 4 7 3-5 6 11H2Zm7-13 2 4m5-2 1 3" />',
   settings: '<circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2L5.9 12l1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.9Z" />',
   shield: '<path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z" /><path d="m8.5 12 2.2 2.2 4.8-5" />',
+  skull: '<path d="M12 3a8 8 0 0 0-5 14.2V21h10v-3.8A8 8 0 0 0 12 3Z" /><circle cx="9" cy="11" r="1.2" /><circle cx="15" cy="11" r="1.2" /><path d="M10 16h4m-2 0v5" />',
   target: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="12" r="2" />',
   trophy: '<path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4Zm0 2H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />',
   user: '<circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />',
@@ -88,6 +92,10 @@ const iconPaths = {
 
 function icon(name, className = "") {
   return `<svg class="icon ${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || iconPaths.target}</svg>`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }
 
 function saveState() {
@@ -119,7 +127,7 @@ function homePage() {
   return `
     <button class="home-profile-card" data-go="profile">
       <span class="home-avatar">${icon("user")}</span>
-      <span class="home-player-copy"><b>Новый игрок</b><small>${icon("trophy")} Рейтинг: <strong>${state.rating.toLocaleString("ru-RU")}</strong></small></span>
+      <span class="home-player-copy"><b>${escapeHtml(window.currentPlayerName || "Новый игрок")}</b><small>${icon("trophy")} Рейтинг: <strong>${state.rating.toLocaleString("ru-RU")}</strong></small></span>
       <span class="home-player-crown">${icon("shield")}</span>
     </button>
     <section class="hero" aria-label="Игры кочевников в горах Тянь-Шаня">
@@ -147,13 +155,14 @@ function homePage() {
 function duelPage() {
   const modes = [
     { id: "mountain", name: "Горное стрельбище", subtitle: "Дистанция · 38 м", art: "mountain", tag: "Ветер и движущаяся цель" },
-    { id: "wind", name: "Встречный ветер", subtitle: "Дистанция · 46 м", art: "wind", tag: "Сильные порывы ветра" },
+    { id: "duel", name: "Дуэль с ботом", subtitle: "Матч · до 3 раундов", art: "users", tag: "Управление бойцом и стрельба из лука" },
     { id: "tulpar", name: "Тулпар", subtitle: "Дистанция · 35 м", art: "horse", tag: "Быстрая движущаяся мишень" },
-    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Попади как можно больше раз" }
+    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Попади как можно больше раз" },
+    { id: "zombie", name: "Натиск зомби", subtitle: "Бесконечные патроны · гиганты", art: "skull", tag: "Усиленные гиганты и 3D-жетоны" }
   ];
   return `${heading("Испытания", "ТРЁХМЕРНАЯ СТРЕЛЬБА")}
-    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Тренируй меткость в горах</b><p>Учитывай ветер, высоту и движение мишени. В рубеже на время цель — набрать как можно больше попаданий за 30 секунд и 30 стрел.</p></div></section>
-    <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">4 ИСПЫТАНИЯ</span></div>
+    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Тренируй меткость в горах</b><p>Учитывай ветер, высоту и движение мишени. Сразись с ботом в дуэли или отбивайся от бесконечной волны зомби.</p></div></section>
+    <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">5 ИСПЫТАНИЙ</span></div>
     <div class="game-list">${modes.map((mode, index) => `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">0${index + 1}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button gold-button" data-action="start-3d" data-value="${mode.id}">Играть</button></article>`).join("")}</div>
     <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки. Награда за завершённую игру ограничена.</p>`;
 }
@@ -178,24 +187,30 @@ function tournamentDetailPage(id) {
 }
 
 function rankingPage() {
-  const sorted = players.map(([, name, score]) => ({ name, score: name === "JaaPlayer" ? state.rating : score }))
+  const sorted = liveRanking?.map(player => ({ name: player.username, score: Number(player.rating) || 0 }))
     .sort((a, b) => b.score - a.score)
-    .map((player, index) => ({ ...player, place: index + 1 }));
-  const filtered = rankingTab === "friends" ? sorted.filter(player => ["JaaPlayer", "Beka_007", "NurKamil"].includes(player.name)) : rankingTab === "regional" ? sorted.slice(0, 7) : sorted;
-  const labels = { general: "Рейтинг игроков", regional: "Лучшие игроки региона", friends: "Рейтинг друзей" };
+    .map((player, index) => ({ ...player, place: index + 1 })) || [];
+  const filtered = rankingTab === "friends" ? sorted.filter(player => player.name === (window.currentPlayerName || "")) : rankingTab === "regional" ? sorted.slice(0, 7) : sorted;
+  const labels = { general: "Рейтинг игроков", regional: "Топ игроков", friends: "Моя позиция" };
   return `${heading("Рейтинг", labels[rankingTab])}
-    ${tabs([["general", "Общий"], ["regional", "Регион"], ["friends", "Друзья"]], rankingTab, "ranking-tab")}
-    <div class="rank-list">${filtered.map(({ place, name, score }) => {
-      const current = name === "JaaPlayer";
-      return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${place}</span><span class="rank-face">${icon(current ? "user" : "user")}</span><span class="rank-name">${name}${current ? '<span class="you-tag">ТЫ</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ru-RU")}</span></div>`;
-    }).join("")}</div>`;
+    ${tabs([["general", "Общий"], ["regional", "Топ 7"], ["friends", "Моё место"]], rankingTab, "ranking-tab")}
+    <button class="small-button secondary" data-action="refresh-ranking">Обновить рейтинг</button>
+    ${liveRanking === null
+      ? `<div class="empty-state">${liveRankingError || "Загружаем рейтинг игроков…"}</div>`
+      : filtered.length
+        ? `<div class="rank-list">${filtered.map(({ place, name, score }) => {
+          const current = name === (window.currentPlayerName || "");
+          const safeName = escapeHtml(name);
+          return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${place}</span><span class="rank-face">${icon("user")}</span><span class="rank-name">${safeName}${current ? '<span class="you-tag">ТЫ</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ru-RU")}</span></div>`;
+        }).join("")}</div>`
+        : `<div class="empty-state">${rankingTab === "friends" ? "Пока нет игроков в списке друзей." : "Рейтинг пока пуст."}</div>`}`;
 }
 
 function shopPage() {
   const visible = shopTab === "all" ? shopItems : shopItems.filter(item => item.category === shopTab);
   return `${heading("Мастерская", "АРТЕФАКТЫ КОЧЕВНИКОВ")}
     <section class="shop-banner"><div><span class="eyebrow">СОБЕРИ СВОЙ ОБРАЗ</span><h2>Снаряжение<br>с характером</h2><p>Открывай узоры и настраивай снаряжение для стрельбы.</p></div>${icon("bow")}</section>
-    ${tabs([["all", "Всё"], ["skins", "Скины"], ["packs", "Наборы"], ["currency", "Монеты"]], shopTab, "shop-tab")}
+    ${tabs([["all", "Всё"], ["skins", "Скины"], ["weapons", "Оружие"], ["armor", "Броня"], ["packs", "Наборы"], ["currency", "Монеты"]], shopTab, "shop-tab")}
     <div class="shop-grid">${visible.map(item => {
       const owned = state.ownedItems.includes(item.id);
       const equipped = item.slotLabel && state[item.slotLabel] === item.id;
@@ -208,7 +223,7 @@ function shopPage() {
 function profilePage() {
   const winRate = state.games ? Math.round((state.wins / state.games) * 100) : 0;
   return `${heading("Профиль", "ПУТЬ СТРЕЛКА")}
-    <section class="profile-card"><div class="profile-avatar">${icon("user")}</div><div class="profile-head"><h2>JaaPlayer</h2><p>ID 012546 · Бишкек</p><span class="profile-badge">${icon("shield")} Стрелок степи</span></div><button class="chat-button" data-action="edit-profile" aria-label="Изменить профиль">${icon("edit")}</button></section>
+    <section class="profile-card"><div class="profile-avatar">${icon("user")}</div><div class="profile-head"><h2>${escapeHtml(window.currentPlayerName || "Новый игрок")}</h2><p>ID 012546 · Бишкек</p><span class="profile-badge">${icon("shield")} Стрелок степи</span></div><button class="chat-button" data-action="edit-profile" aria-label="Изменить профиль">${icon("edit")}</button></section>
     <div class="profile-stats"><div class="profile-stat"><b>${state.rating.toLocaleString("ru-RU")}</b><small>Рейтинг</small></div><div class="profile-stat"><b>${state.wins}</b><small>Победы</small></div><div class="profile-stat"><b>${state.tournaments}</b><small>Турниры</small></div></div>
     ${tabs([["stats", "Статистика"], ["settings", "Настройки"]], profileTab, "profile-tab")}
     ${profileTab === "stats"
@@ -258,6 +273,7 @@ function render(view = activeView) {
   app.scrollTop = 0;
   app.querySelectorAll(".screen-enter").forEach(element => element.classList.remove("screen-enter"));
   app.firstElementChild?.classList.add("screen-enter");
+  if (view === "ranking") window.dispatchEvent(new CustomEvent("ranking-request"));
   if (view === "game") {
     drawGame();
     if (selectedGame === "Тулпар" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -265,6 +281,12 @@ function render(view = activeView) {
     }
   }
 }
+
+window.setLiveRanking = (ranking, error = "") => {
+  liveRanking = ranking;
+  liveRankingError = error;
+  if (activeView === "ranking") render("ranking");
+};
 
 function animateGame() {
   if (activeView !== "game" || selectedGame !== "Тулпар") return;
@@ -476,6 +498,10 @@ function buyItem(id) {
     render("shop");
     return;
   }
+  if (item.upgrade && (item.upgrade === "weaponLevel" ? state.weaponLevel >= item.level : state[item.upgrade])) {
+    showToast("Это улучшение уже установлено.");
+    return;
+  }
   if (state.coins < item.price) {
     showToast("Недостаточно монет. Побеждай в игре или забери ежедневную награду.");
     return;
@@ -483,6 +509,10 @@ function buyItem(id) {
   state.coins -= item.price;
   state.ownedItems.push(item.id);
   if (item.slotLabel) state[item.slotLabel] = item.id;
+  if (item.upgrade) {
+    if (item.upgrade === "weaponLevel") state.weaponLevel = item.level;
+    else state[item.upgrade] = true;
+  }
   saveState();
   showToast(item.slotLabel ? `${item.name}: скин открыт и надет.` : `${item.name}: покупка завершена.`);
   render("shop");
@@ -544,6 +574,8 @@ document.addEventListener("click", async event => {
   } else if (action === "ranking-tab") {
     rankingTab = value;
     render("ranking");
+  } else if (action === "refresh-ranking") {
+    window.dispatchEvent(new CustomEvent("ranking-request", { detail: { refresh: true } }));
   } else if (action === "shop-tab") {
     shopTab = value;
     render("shop");

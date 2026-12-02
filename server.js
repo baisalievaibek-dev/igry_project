@@ -23,12 +23,17 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS profiles (
     user_id INTEGER PRIMARY KEY,
     coins INTEGER NOT NULL DEFAULT 374,
-    rating INTEGER NOT NULL DEFAULT 12450,
+    rating INTEGER NOT NULL DEFAULT 1000,
     wins INTEGER NOT NULL DEFAULT 38,
     tournaments INTEGER NOT NULL DEFAULT 3,
     games INTEGER NOT NULL DEFAULT 52,
     best_score INTEGER NOT NULL DEFAULT 720,
     gift_claimed INTEGER NOT NULL DEFAULT 0,
+    owned_items TEXT NOT NULL DEFAULT '[]',
+    bow_skin TEXT NOT NULL DEFAULT 'bow-default',
+    weapon_level INTEGER NOT NULL DEFAULT 0,
+    zombie_armor INTEGER NOT NULL DEFAULT 0,
+    duel_armor INTEGER NOT NULL DEFAULT 0,
     tournament_entries TEXT NOT NULL DEFAULT '[]',
     seen_notifications INTEGER NOT NULL DEFAULT 0,
     sound_enabled INTEGER NOT NULL DEFAULT 0,
@@ -86,6 +91,16 @@ const staticTypes = { ".html": "text/html; charset=utf-8", ".js": "text/javascri
 for (const [name, definition] of [["role", "TEXT NOT NULL DEFAULT 'user'"], ["banned", "INTEGER NOT NULL DEFAULT 0"]]) {
   const exists = db.prepare("PRAGMA table_info(users)").all().some(column => column.name === name);
   if (!exists) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${definition}`);
+}
+for (const [name, definition] of [
+  ["owned_items", "TEXT NOT NULL DEFAULT '[]'"],
+  ["bow_skin", "TEXT NOT NULL DEFAULT 'bow-default'"],
+  ["weapon_level", "INTEGER NOT NULL DEFAULT 0"],
+  ["zombie_armor", "INTEGER NOT NULL DEFAULT 0"],
+  ["duel_armor", "INTEGER NOT NULL DEFAULT 0"]
+]) {
+  const exists = db.prepare("PRAGMA table_info(profiles)").all().some(column => column.name === name);
+  if (!exists) db.exec(`ALTER TABLE profiles ADD COLUMN ${name} ${definition}`);
 }
 
 function json(res, status, value) {
@@ -158,6 +173,8 @@ function profileFor(userId) {
   return {
     coins: row.coins, rating: row.rating, wins: row.wins, tournaments: row.tournaments,
     games: row.games, bestScore: row.best_score, giftClaimed: Boolean(row.gift_claimed),
+    ownedItems: JSON.parse(row.owned_items || "[]"), bowSkin: row.bow_skin,
+    weaponLevel: row.weapon_level, zombieArmor: Boolean(row.zombie_armor), duelArmor: Boolean(row.duel_armor),
     tournamentEntries: JSON.parse(row.tournament_entries || "[]"), seenNotifications: Boolean(row.seen_notifications),
     soundEnabled: Boolean(row.sound_enabled), notificationsEnabled: Boolean(row.notifications_enabled)
   };
@@ -171,7 +188,7 @@ async function handleApi(req, res, pathname) {
     if (exists) return json(res, 409, { error: "Мындай логин алынган" });
     const saltHash = hashPassword(password);
     const created = db.prepare("INSERT INTO users(username, password_hash, password_salt) VALUES (?, ?, ?)").run(username.trim(), saltHash.hash, saltHash.salt);
-    db.prepare("INSERT INTO profiles(user_id) VALUES (?)").run(Number(created.lastInsertRowid));
+    db.prepare("INSERT INTO profiles(user_id, rating) VALUES (?, 1000)").run(Number(created.lastInsertRowid));
     const token = crypto.randomBytes(32).toString("hex");
     sessions.set(token, Number(created.lastInsertRowid));
     return json(res, 201, { token, user: { id: Number(created.lastInsertRowid), username: username.trim() }, profile: profileFor(Number(created.lastInsertRowid)) });
@@ -196,8 +213,8 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "PUT" && pathname === "/api/profile") {
     const state = await readBody(req);
-    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
+    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, owned_items=?, bow_skin=?, weapon_level=?, zombie_armor=?, duel_armor=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(Array.isArray(state.ownedItems) ? state.ownedItems : []), String(state.bowSkin || "bow-default"), Math.max(0, Math.min(2, Number(state.weaponLevel) || 0)), state.zombieArmor ? 1 : 0, state.duelArmor ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
     return json(res, 200, { profile: profileFor(user.id) });
   }
 
@@ -208,7 +225,7 @@ async function handleApi(req, res, pathname) {
   }
 
   if (req.method === "GET" && pathname === "/api/ranking") {
-    const rows = db.prepare(`SELECT u.username, p.rating, p.wins FROM users u JOIN profiles p ON p.user_id=u.id ORDER BY p.rating DESC, p.wins DESC LIMIT 50`).all();
+    const rows = db.prepare(`SELECT u.username, p.rating, p.wins FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.banned=0 ORDER BY p.rating DESC, p.wins DESC LIMIT 50`).all();
     return json(res, 200, { ranking: rows });
   }
 
