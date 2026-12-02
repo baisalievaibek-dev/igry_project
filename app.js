@@ -158,12 +158,13 @@ function duelPage() {
     { id: "duel", name: "Дуэль с ботом", subtitle: "Матч · до 3 раундов", art: "users", tag: "Управление бойцом и стрельба из лука" },
     { id: "tulpar", name: "Тулпар", subtitle: "Дистанция · 35 м", art: "horse", tag: "Быстрая движущаяся мишень" },
     { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Попади как можно больше раз" },
-    { id: "zombie", name: "Натиск зомби", subtitle: "Бесконечные патроны · гиганты", art: "skull", tag: "Усиленные гиганты и 3D-жетоны" }
+    { id: "zombie", name: "Натиск зомби", subtitle: "Бесконечные патроны · гиганты", art: "skull", tag: "Усиленные гиганты и 3D-жетоны" },
+    { id: "birds", name: "Лётный рубеж", subtitle: "2D · стрельба снизу", art: "target", tag: "Попадай по летящим птицам" }
   ];
-  return `${heading("Испытания", "ТРЁХМЕРНАЯ СТРЕЛЬБА")}
+  return `${heading("Испытания", "3D И 2D СТРЕЛЬБА")}
     <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Тренируй меткость в горах</b><p>Учитывай ветер, высоту и движение мишени. Сразись с ботом в дуэли или отбивайся от бесконечной волны зомби.</p></div></section>
-    <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">5 ИСПЫТАНИЙ</span></div>
-    <div class="game-list">${modes.map((mode, index) => `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">0${index + 1}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button gold-button" data-action="start-3d" data-value="${mode.id}">Играть</button></article>`).join("")}</div>
+    <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">${modes.length} ИСПЫТАНИЙ</span></div>
+    <div class="game-list">${modes.map((mode, index) => `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">0${index + 1}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button gold-button" data-action="${mode.id === "birds" ? "start-2d" : "start-3d"}" data-value="${mode.id}">Играть</button></article>`).join("")}</div>
     <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки. Награда за завершённую игру ограничена.</p>`;
 }
 
@@ -568,6 +569,8 @@ document.addEventListener("click", async event => {
   if (action === "game-mode") {
     gameMode = value;
     render("duel");
+  } else if (action === "start-2d") {
+    window.location.href = "birds.html";
   } else if (action === "tournament-tab") {
     tournamentTab = value;
     render("tournaments");

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172d3a">
+<title>Лётный рубеж — Игры кочевников</title>
+<style>
+:root{color-scheme:dark;--cream:#fff2d6;--gold:#e8c18c;--panel:rgba(13,27,34,.82)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#9fc6c3;color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.stats{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.stat{min-width:100px;padding:8px 13px;border:1px solid #f5dfb577;border-radius:13px 4px;background:var(--panel);box-shadow:0 6px 22px #14242e45;backdrop-filter:blur(8px);font-size:11px;line-height:1.35}
+.stat strong{display:block;color:var(--gold);font-size:20px;letter-spacing:.03em}
+.stat-right{text-align:right}
+#back{position:fixed;top:calc(env(safe-area-inset-top) + 15px);left:50%;transform:translateX(-50%);z-index:2;padding:8px 12px;border:1px solid #f5dfb566;border-radius:10px 3px;background:#10232bb8;color:var(--cream);text-decoration:none;font-size:11px;font-weight:750;white-space:nowrap;backdrop-filter:blur(8px)}
+#hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:max-content;max-width:80vw;text-align:center;color:#fff4db;font-size:12px;text-shadow:0 2px 6px #101c25;pointer-events:none}
+#mobileControls{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:space-between;padding:0 20px calc(env(safe-area-inset-bottom) + 22px);pointer-events:none}
+.control-group{display:flex;gap:10px;pointer-events:auto}
+.control{display:grid;place-items:center;width:58px;height:58px;border:1px solid #f2d8ab88;border-radius:50%;background:linear-gradient(145deg,#344d50e8,#172d35e8);box-shadow:0 5px 16px #07141a66,inset 0 0 0 3px #ffffff0b;color:var(--cream);font-size:22px;font-weight:800;touch-action:none}
+#fire{width:72px;height:72px;background:linear-gradient(145deg,#edc988,#b87b58);color:#18242a;font-size:14px}
+.overlay{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#304e50a8,#07151bd9 76%);backdrop-filter:blur(5px)}
+.overlay[hidden]{display:none}
+.card{width:min(440px,100%);padding:28px 24px;text-align:center;border:1px solid #efd6ab99;border-radius:20px 6px;background:linear-gradient(150deg,#213c45f5,#101f29f5);box-shadow:0 24px 70px #07131b88}
+.eyebrow{display:block;margin-bottom:12px;color:#c5d5d0;font-size:10px;font-weight:800;letter-spacing:.18em}
+h1{margin:0 0 10px;color:var(--gold);font-size:clamp(23px,6vw,32px);line-height:1.15}
+.card p{margin:10px 0;color:#e3e3d8;font-size:14px;line-height:1.65}
+button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;border-radius:11px 3px;background:linear-gradient(110deg,#e7c18c,#b87b58);color:#17252b;font:800 14px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.secondary{background:#263f48;color:var(--cream)}
+@media(max-width:600px){.stat{min-width:78px;padding:7px 9px;font-size:10px}.stat strong{font-size:17px}#back{top:calc(env(safe-area-inset-top) + 72px);font-size:10px}#hint{bottom:calc(env(safe-area-inset-bottom) + 96px);font-size:10px}#mobileControls{display:flex}.card{padding:24px 18px}.card p{font-size:13px}}
+@media(orientation:landscape) and (max-height:500px){#mobileControls{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}.control{width:50px;height:50px}#fire{width:60px;height:60px}#back{top:calc(env(safe-area-inset-top) + 8px);left:50%}#hint{bottom:calc(env(safe-area-inset-bottom) + 8px)}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Двухмерная аркадная стрельба по летящим птицам"></canvas>
+<a id="back" href="index.html?view=duel">← К испытаниям</a>
+<div id="hud" aria-live="polite">
+  <div class="stats">
+    <div class="stat">Счёт<strong id="score">0</strong><span id="wave">Волна 1</span></div>
+    <div class="stat stat-right">Лучший<strong id="best">0</strong><span id="lives">Ошибки: 0 / 3</span></div>
+  </div>
+</div>
+<div id="hint">Нажимай, чтобы стрелять; двигайся по площадке, чтобы прицелиться</div>
+<div id="mobileControls" aria-label="Управление">
+  <div class="control-group"><button class="control" id="left" aria-label="Двигаться влево">◀</button><button class="control" id="right" aria-label="Двигаться вправо">▶</button></div>
+  <button class="control" id="fire" aria-label="Стрелять">СТРЕЛА</button>
+</div>
+<div class="overlay" id="menu">
+  <section class="card">
+    <span class="eyebrow">АРКАДНОЕ ИСПЫТАНИЕ · 2D</span>
+    <h1>Лётный рубеж</h1>
+    <p>Птицы летят над долиной, а ты стреляешь по ним снизу. Передвигайся по площадке и попадай, пока они не улетели. Три упущенные птицы — конец раунда.</p>
+    <p>На телефоне двигайся кнопками и нажимай «Стрела». На компьютере используй A/D или ←/→ и пробел. Можно также нажимать прямо по птицам.</p>
+    <button id="start">Начать игру</button>
+    <a class="secondary" style="display:inline-block;margin:6px;padding:12px 16px;border-radius:10px 3px;color:#fff2d6;text-decoration:none" href="index.html?view=duel">В меню</a>
+  </section>
+</div>
+<div class="overlay" id="result" hidden>
+  <section class="card">
+    <span class="eyebrow">ИТОГИ РУБЕЖА</span>
+    <h1 id="resultTitle">Раунд завершён</h1>
+    <p id="resultText"></p>
+    <button id="again">Ещё раз</button>
+    <a class="secondary" style="display:inline-block;margin:6px;padding:12px 16px;border-radius:10px 3px;color:#fff2d6;text-decoration:none" href="index.html?view=duel">К испытаниям</a>
+  </section>
+</div>
+<script>
+(()=>{
+  const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false});
+  const $=id=>document.getElementById(id);
+  const state={width:0,height:0,dpr:1,playing:false,score:0,misses:0,wave:1,spawnIn:.6,fireIn:0,playerX:.5,keys:new Set(),birds:[],arrows:[],particles:[],clouds:[],last:performance.now(),time:0};
+  const bestKey='zhaachy_birds_best';
+  let best=0;
+  try{best=Number(localStorage.getItem(bestKey))||0}catch{}
+  $('best').textContent=best.toLocaleString('ru-RU');
+
+  function resize(){
+    state.width=innerWidth;state.height=innerHeight;state.dpr=Math.min(devicePixelRatio||1,1.5);
+    canvas.width=Math.round(state.width*state.dpr);canvas.height=Math.round(state.height*state.dpr);
+    canvas.style.width=state.width+'px';canvas.style.height=state.height+'px';
+    ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
+    state.clouds=Array.from({length:6},(_,i)=>({x:(i/6)*state.width,y:state.height*(.12+(i%3)*.1),scale:.45+(i%3)*.16,speed:5+(i%4)*3}));
+  }
+  function hud(){
+    $('score').textContent=state.score.toLocaleString('ru-RU');
+    $('wave').textContent=`Волна ${state.wave}`;
+    $('lives').textContent=`Упущено: ${state.misses} / 3`;
+  }
+  function makeBird(){
+    const fromLeft=Math.random()<.5,w=state.width,h=state.height;
+    const scale=.75+Math.random()*.42;
+    state.birds.push({x:fromLeft?-55:w+55,y:h*(.2+Math.random()*.34),vx:(fromLeft?1:-1)*(110+Math.random()*65+state.wave*9),baseY:h*(.2+Math.random()*.34),scale,phase:Math.random()*6.28,flap:0,kind:Math.floor(Math.random()*3),points:Math.round(100/scale),dive:Math.random()<.18?1:0});
+  }
+  function drawBackground(){
+    const w=state.width,h=state.height,sky=ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#83b4bf');sky.addColorStop(.52,'#d7c8a7');sky.addColorStop(1,'#eed4a7');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const sunX=w*.78,sunY=h*.18;
+    const glow=ctx.createRadialGradient(sunX,sunY,5,sunX,sunY,Math.min(w,h)*.22);
+    glow.addColorStop(0,'#fff0c8b8');glow.addColorStop(1,'#fff0c800');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h*.6);
+    ctx.fillStyle='#ffe2a5';ctx.beginPath();ctx.arc(sunX,sunY,Math.min(w,h)*.045,0,Math.PI*2);ctx.fill();
+    for(const cloud of state.clouds){
+      cloud.x+=cloud.speed/60;
+      if(cloud.x>w+120)cloud.x=-140;
+      drawCloud(cloud.x,cloud.y,cloud.scale);
+    }
+    drawHill(w*.1,h*.68,w*.58,h*.34,'#798f79');
+    drawHill(w*.64,h*.72,w*.72,h*.42,'#607e70');
+    drawHill(w*.46,h*.79,w*.96,h*.4,'#486956');
+    const ground=ctx.createLinearGradient(0,h*.78,0,h);
+    ground.addColorStop(0,'#68805b');ground.addColorStop(1,'#344e43');
+    ctx.fillStyle=ground;ctx.fillRect(0,h*.78,w,h*.22);
+    ctx.fillStyle='#b89a6b55';ctx.beginPath();ctx.moveTo(w*.37,h);ctx.quadraticCurveTo(w*.5,h*.82,w*.62,h);ctx.fill();
+    for(let i=0;i<20;i++){
+      const x=(i*83+state.time*9)%(w+15),y=h*(.81+(i%4)*.045);
+      ctx.strokeStyle=i%2?'#b7b17b66':'#e1c99555';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(x,y+8);ctx.quadraticCurveTo(x-3,y+1,x,y);ctx.quadraticCurveTo(x+3,y+4,x+2,y+8);ctx.stroke();
+    }
+  }
+  function drawCloud(x,y,s){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    ctx.fillStyle='#fff5df55';ctx.beginPath();ctx.ellipse(0,0,56,12,0,0,Math.PI*2);ctx.ellipse(-23,-5,20,13,0,0,Math.PI*2);ctx.ellipse(1,-11,25,18,0,0,Math.PI*2);ctx.ellipse(28,-3,20,12,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  function drawHill(x,y,rx,ry,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x-rx,y+ry);ctx.quadraticCurveTo(x-rx*.82,y-ry*.25,x-rx*.47,y-ry*.55);ctx.quadraticCurveTo(x-rx*.28,y-ry*.7,x-rx*.12,y-ry*.35);ctx.quadraticCurveTo(x+rx*.05,y-ry*.82,x+rx*.22,y-ry*.4);ctx.quadraticCurveTo(x+rx*.55,y-ry*.5,x+rx,y+ry);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#e3d2b077';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-rx*.47,y-ry*.55);ctx.lineTo(x-rx*.28,y-ry*.7);ctx.lineTo(x-rx*.12,y-ry*.35);ctx.stroke();
+  }
+  function drawBird(bird){
+    const flap=Math.sin(bird.phase)*.78;
+    const palettes=[['#293d40','#52635b','#d0b681'],['#374253','#89919a','#d7c39a'],['#4a3e32','#8f7757','#ded0ad']];
+    const [dark,mid,light]=palettes[bird.kind];
+    ctx.save();ctx.translate(bird.x,bird.y);ctx.scale(bird.scale*(bird.vx<0?-1:1),bird.scale);
+    ctx.shadowColor='#18251e55';ctx.shadowBlur=5;ctx.shadowOffsetY=3;
+    ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-15,1);ctx.lineTo(-34,-6);ctx.lineTo(-27,2);ctx.lineTo(-37,8);ctx.lineTo(-15,7);ctx.closePath();ctx.fill();
+    ctx.fillStyle=mid;ctx.beginPath();ctx.ellipse(-2,1,18,9,-.08,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(4,4,9,3,.14,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(13,-3,7,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d5a45d';ctx.beginPath();ctx.moveTo(18,-3);ctx.lineTo(27,0);ctx.lineTo(18,2);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f8edd3';ctx.beginPath();ctx.arc(15,-5,1.6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#20272a';ctx.beginPath();ctx.arc(15,-5,0.7,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.fillStyle=mid;ctx.beginPath();ctx.moveTo(-5,-1);ctx.quadraticCurveTo(-3,-(10+flap*14),8,-(8+flap*17));ctx.quadraticCurveTo(2,-(3+flap*9),-5,3);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=light+'aa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3,-3-flap*8);ctx.quadraticCurveTo(0,-8-flap*10,6,-8-flap*12);ctx.stroke();
+    ctx.restore();
+  }
+  function drawArcher(){
+    const w=state.width,h=state.height,x=state.playerX*w,y=h*.88;
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle='#172c32';ctx.beginPath();ctx.ellipse(0,12,26,8,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#374d4a';ctx.beginPath();ctx.moveTo(-11,-13);ctx.lineTo(-9,-42);ctx.quadraticCurveTo(0,-50,10,-42);ctx.lineTo(13,-13);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#98795e';ctx.beginPath();ctx.arc(0,-51,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#332c26';ctx.beginPath();ctx.arc(-1,-55,10,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#9f6747';ctx.fillRect(-18,-16,13,5);ctx.fillRect(6,-16,13,5);
+    ctx.strokeStyle='#d4b377';ctx.lineWidth=3;ctx.beginPath();ctx.arc(19,-41,18,-1.15,1.15);ctx.stroke();
+    ctx.strokeStyle='#f3e7c9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,-57);ctx.lineTo(8,-25);ctx.stroke();
+    ctx.restore();
+  }
+  function drawArrow(arrow){
+    const angle=Math.atan2(arrow.vy,arrow.vx);
+    ctx.save();ctx.translate(arrow.x,arrow.y);ctx.rotate(angle);
+    ctx.strokeStyle='#ead5a9';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(12,0);ctx.stroke();
+    ctx.fillStyle='#d9b36f';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(7,-3);ctx.lineTo(7,3);ctx.fill();
+    ctx.strokeStyle='#a85f4b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(-13,-3);ctx.moveTo(-9,0);ctx.lineTo(-13,3);ctx.stroke();
+    ctx.restore();
+  }
+  function drawParticles(particle){
+    ctx.globalAlpha=Math.max(0,particle.life/0.55);ctx.fillStyle=particle.color;
+    ctx.beginPath();ctx.arc(particle.x,particle.y,particle.radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  }
+  function draw(){
+    drawBackground();
+    for(const bird of state.birds)drawBird(bird);
+    for(const arrow of state.arrows)drawArrow(arrow);
+    for(const particle of state.particles)drawParticles(particle);
+    drawArcher();
+  }
+  function shoot(targetX,targetY){
+    if(!state.playing||state.fireIn>0)return;
+    const x=state.playerX*state.width,y=state.height*.88-37;
+    const dx=targetX-x,dy=targetY-y,length=Math.hypot(dx,dy)||1;
+    const speed=620;
+    state.arrows.push({x,y,vx:dx/length*speed,vy:dy/length*speed,life:2.2});
+    state.fireIn=.22;
+  }
+  function shootNearest(){
+    if(!state.birds.length){shoot(state.playerX*state.width,state.height*.22);return}
+    const target=state.birds.reduce((nearest,bird)=>Math.hypot(bird.x-state.playerX*state.width,bird.y-state.height*.88)<Math.hypot(nearest.x-state.playerX*state.width,nearest.y-state.height*.88)?bird:nearest);
+    shoot(target.x,target.y);
+  }
+  function burst(x,y,color){
+    for(let i=0;i<8;i++){
+      const angle=Math.PI*2*i/8+Math.random()*.3,speed=40+Math.random()*95;
+      state.particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.35+Math.random()*.2,radius:1.5+Math.random()*2.5,color});
+    }
+  }
+  function endGame(){
+    if(!state.playing)return;
+    state.playing=false;
+    best=Math.max(best,state.score);
+    try{localStorage.setItem(bestKey,String(best))}catch{}
+    $('best').textContent=best.toLocaleString('ru-RU');
+    const reward=Math.min(5,Math.floor(state.score/500));
+    let profile={};
+    try{profile=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch{}
+    profile.coins=(Number(profile.coins)||0)+reward;
+    profile.games=(Number(profile.games)||0)+1;
+    profile.bestScore=Math.max(Number(profile.bestScore)||0,state.score);
+    try{localStorage.setItem('jaa-oyunu-state',JSON.stringify(profile))}catch{}
+    const token=localStorage.getItem('jaa-api-token');
+    if(token){
+      fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(profile)})
+        .then(response=>{if(!response.ok)throw new Error('Не удалось синхронизировать профиль.')})
+        .catch(()=>{});
+    }
+    $('resultTitle').textContent=state.score>=1000?'Отличная меткость!':'Птицы улетели';
+    $('resultText').textContent=`Счёт: ${state.score}. Волна: ${state.wave}. Упущено птиц: ${state.misses}. Награда: ${reward} монет.`;
+    $('result').hidden=false;
+  }
+  function startGame(){
+    state.score=0;state.misses=0;state.wave=1;state.spawnIn=.5;state.fireIn=0;state.playerX=.5;state.birds=[];state.arrows=[];state.particles=[];state.time=0;state.playing=true;state.last=performance.now();
+    $('menu').hidden=true;$('result').hidden=true;hud();
+  }
+  function update(dt){
+    if(!state.playing)return;
+    state.time+=dt;state.fireIn=Math.max(0,state.fireIn-dt);
+    const move=(state.keys.has('ArrowLeft')||state.keys.has('KeyA')?-1:0)+(state.keys.has('ArrowRight')||state.keys.has('KeyD')?1:0);
+    state.playerX=Math.max(.06,Math.min(.94,state.playerX+move*dt*.62));
+    state.spawnIn-=dt;
+    if(state.spawnIn<=0&&state.birds.length<5){makeBird();state.spawnIn=Math.max(.5,1.35-state.wave*.055)}
+    for(let i=state.birds.length-1;i>=0;i--){
+      const bird=state.birds[i];
+      bird.x+=bird.vx*dt;bird.phase+=dt*9;bird.y=bird.baseY+Math.sin(state.time*2.7+bird.phase)*14+(bird.dive?Math.sin(state.time*1.6+bird.phase)*22:0);
+      if(bird.x< -80||bird.x>state.width+80){
+        state.birds.splice(i,1);state.misses++;hud();
+        if(state.misses>=3){endGame();return}
+      }
+    }
+    for(let i=state.arrows.length-1;i>=0;i--){
+      const arrow=state.arrows[i];arrow.x+=arrow.vx*dt;arrow.y+=arrow.vy*dt;arrow.vy+=100*dt;arrow.life-=dt;
+      let hit=false;
+      for(let j=state.birds.length-1;j>=0;j--){
+        const bird=state.birds[j],dx=arrow.x-bird.x,dy=arrow.y-bird.y;
+        if(dx*dx+dy*dy<(19*bird.scale)**2){
+          state.birds.splice(j,1);state.arrows.splice(i,1);state.score+=bird.points;state.wave=1+Math.floor(state.score/500);
+          burst(bird.x,bird.y,'#f1dfbd');hud();hit=true;break;
+        }
+      }
+      if(!hit&&(arrow.life<=0||arrow.y< -20||arrow.x< -20||arrow.x>state.width+20))state.arrows.splice(i,1);
+    }
+    for(let i=state.particles.length-1;i>=0;i--){
+      const particle=state.particles[i];particle.x+=particle.vx*dt;particle.y+=particle.vy*dt;particle.vy+=150*dt;particle.life-=dt;
+      if(particle.life<=0)state.particles.splice(i,1);
+    }
+  }
+  function frame(now){
+    const dt=Math.min(.04,(now-state.last)/1000);state.last=now;
+    update(dt);draw();requestAnimationFrame(frame);
+  }
+  function pointerToCanvas(event){
+    const rect=canvas.getBoundingClientRect();return{x:event.clientX-rect.left,y:event.clientY-rect.top};
+  }
+  canvas.addEventListener('pointerdown',event=>{
+    if(!state.playing||event.button!==0)return;
+    const point=pointerToCanvas(event);shoot(point.x,point.y);event.preventDefault();
+  });
+  function bindMove(id,direction){
+    const button=$(id);
+    const release=event=>{state.keys.delete(direction);button.releasePointerCapture?.(event.pointerId)};
+    button.addEventListener('pointerdown',event=>{event.preventDefault();state.keys.add(direction);button.setPointerCapture(event.pointerId)});
+    button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);
+    button.addEventListener('lostpointercapture',()=>state.keys.delete(direction));
+  }
+  bindMove('left','ArrowLeft');bindMove('right','ArrowRight');
+  $('fire').addEventListener('pointerdown',event=>{event.preventDefault();shootNearest()});
+  $('start').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
+  addEventListener('keydown',event=>{
+    if(['ArrowLeft','ArrowRight','KeyA','KeyD','Space'].includes(event.code)){state.keys.add(event.code);event.preventDefault()}
+    if(event.code==='Space'&&!event.repeat)shootNearest();
+  });
+  addEventListener('keyup',event=>state.keys.delete(event.code));
+  addEventListener('blur',()=>state.keys.clear());
+  addEventListener('resize',resize);
+  resize();hud();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
