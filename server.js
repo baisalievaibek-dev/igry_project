@@ -30,7 +30,12 @@ db.exec(`
     best_score INTEGER NOT NULL DEFAULT 720,
     gift_claimed INTEGER NOT NULL DEFAULT 0,
     owned_items TEXT NOT NULL DEFAULT '[]',
+    target_skin TEXT NOT NULL DEFAULT 'target-default',
+    arrow_skin TEXT NOT NULL DEFAULT 'arrow-default',
     bow_skin TEXT NOT NULL DEFAULT 'bow-default',
+    gun_skin TEXT NOT NULL DEFAULT 'gun-default',
+    armor_skin TEXT NOT NULL DEFAULT 'armor-default',
+    profile_emoji TEXT NOT NULL DEFAULT '🏹',
     weapon_level INTEGER NOT NULL DEFAULT 0,
     zombie_armor INTEGER NOT NULL DEFAULT 0,
     duel_armor INTEGER NOT NULL DEFAULT 0,
@@ -94,7 +99,12 @@ for (const [name, definition] of [["role", "TEXT NOT NULL DEFAULT 'user'"], ["ba
 }
 for (const [name, definition] of [
   ["owned_items", "TEXT NOT NULL DEFAULT '[]'"],
+  ["target_skin", "TEXT NOT NULL DEFAULT 'target-default'"],
+  ["arrow_skin", "TEXT NOT NULL DEFAULT 'arrow-default'"],
   ["bow_skin", "TEXT NOT NULL DEFAULT 'bow-default'"],
+  ["gun_skin", "TEXT NOT NULL DEFAULT 'gun-default'"],
+  ["armor_skin", "TEXT NOT NULL DEFAULT 'armor-default'"],
+  ["profile_emoji", "TEXT NOT NULL DEFAULT '🏹'"],
   ["weapon_level", "INTEGER NOT NULL DEFAULT 0"],
   ["zombie_armor", "INTEGER NOT NULL DEFAULT 0"],
   ["duel_armor", "INTEGER NOT NULL DEFAULT 0"]
@@ -173,7 +183,8 @@ function profileFor(userId) {
   return {
     coins: row.coins, rating: row.rating, wins: row.wins, tournaments: row.tournaments,
     games: row.games, bestScore: row.best_score, giftClaimed: Boolean(row.gift_claimed),
-    ownedItems: JSON.parse(row.owned_items || "[]"), bowSkin: row.bow_skin,
+    ownedItems: JSON.parse(row.owned_items || "[]"), targetSkin: row.target_skin, arrowSkin: row.arrow_skin, bowSkin: row.bow_skin,
+    gunSkin: row.gun_skin, armorSkin: row.armor_skin, profileEmoji: row.profile_emoji,
     weaponLevel: row.weapon_level, zombieArmor: Boolean(row.zombie_armor), duelArmor: Boolean(row.duel_armor),
     tournamentEntries: JSON.parse(row.tournament_entries || "[]"), seenNotifications: Boolean(row.seen_notifications),
     soundEnabled: Boolean(row.sound_enabled), notificationsEnabled: Boolean(row.notifications_enabled)
@@ -213,8 +224,8 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "PUT" && pathname === "/api/profile") {
     const state = await readBody(req);
-    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, owned_items=?, bow_skin=?, weapon_level=?, zombie_armor=?, duel_armor=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(Array.isArray(state.ownedItems) ? state.ownedItems : []), String(state.bowSkin || "bow-default"), Math.max(0, Math.min(2, Number(state.weaponLevel) || 0)), state.zombieArmor ? 1 : 0, state.duelArmor ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
+    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, owned_items=?, target_skin=?, arrow_skin=?, bow_skin=?, gun_skin=?, armor_skin=?, profile_emoji=?, weapon_level=?, zombie_armor=?, duel_armor=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(Array.isArray(state.ownedItems) ? state.ownedItems : []), String(state.targetSkin || "target-default").slice(0, 40), String(state.arrowSkin || "arrow-default").slice(0, 40), String(state.bowSkin || "bow-default").slice(0, 40), String(state.gunSkin || "gun-default").slice(0, 40), String(state.armorSkin || "armor-default").slice(0, 40), String(state.profileEmoji || "🏹").slice(0, 40), Math.max(0, Math.min(2, Number(state.weaponLevel) || 0)), state.zombieArmor ? 1 : 0, state.duelArmor ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
     return json(res, 200, { profile: profileFor(user.id) });
   }
 

@@ -15,6 +15,9 @@ const initialState = {
   targetSkin: "target-default",
   arrowSkin: "arrow-default",
   bowSkin: "bow-default",
+  gunSkin: "gun-default",
+  armorSkin: "armor-default",
+  profileEmoji: "🏹",
   weaponLevel: 0,
   zombieArmor: false,
   duelArmor: false,
@@ -60,6 +63,15 @@ const shopItems = [
   { id: "target-gold", name: "Мишень «Золотой узор»", detail: "Орнамент кочевников и сияющие кольца", icon: "target", price: 240, category: "skins", slot: "target", slotLabel: "targetSkin" },
   { id: "arrow-tulpar", name: "Стрелы «Тулпар»", detail: "Золотое оперение с красным акцентом", icon: "arrow", price: 160, category: "skins", slot: "arrow", slotLabel: "arrowSkin" },
   { id: "bow-nomad", name: "Лук «Кочевник»", detail: "Резной 3D-лук с золотыми узорами", icon: "bow", price: 650, category: "skins", slot: "bow", slotLabel: "bowSkin" },
+  { id: "bow-ice", name: "Лук «Ледник»", detail: "Холодная бирюза и светлая тетива из ледников Тянь-Шаня", icon: "bow", price: 520, category: "skins", slot: "bow", slotLabel: "bowSkin" },
+  { id: "gun-copper", name: "Пистолет «Медь»", detail: "Тёплый металл, резная рукоять и латунные детали", icon: "target", price: 420, category: "weapons", slotLabel: "gunSkin", preview: "🟠" },
+  { id: "gun-night", name: "Пистолет «Ночная сталь»", detail: "Графитовый корпус с бирюзовыми акцентами", icon: "target", price: 580, category: "weapons", slotLabel: "gunSkin", preview: "🌑" },
+  { id: "armor-sky", name: "Доспех «Небесный»", detail: "Сине-бирюзовые наручи с серебряной окантовкой", icon: "shield", price: 480, category: "armor", slotLabel: "armorSkin", preview: "🛡️" },
+  { id: "armor-gold", name: "Доспех «Золотой барс»", detail: "Золотой орнамент для наручей и наплечников", icon: "shield", price: 720, category: "armor", slotLabel: "armorSkin", preview: "✨" },
+  { id: "emoji-eagle", name: "Знак «Беркут»", detail: "Поставь беркута рядом со своим именем", icon: "users", price: 120, category: "emojis", slotLabel: "profileEmoji", preview: "🦅" },
+  { id: "emoji-wolf", name: "Знак «Көк бөрү»", detail: "Волчий дух для профиля настоящего кочевника", icon: "users", price: 120, category: "emojis", slotLabel: "profileEmoji", preview: "🐺" },
+  { id: "emoji-tulpar", name: "Знак «Тулпар»", detail: "Золотой конь ветра украсит профиль", icon: "users", price: 120, category: "emojis", slotLabel: "profileEmoji", preview: "🐎" },
+  { id: "emoji-fire", name: "Знак «Искра»", detail: "Покажи всем свою меткость и боевой настрой", icon: "users", price: 120, category: "emojis", slotLabel: "profileEmoji", preview: "🔥" },
   { id: "pistol-upgrade-1", name: "Усиленный пистолет", detail: "Детализированный пистолет · урон ×2", icon: "target", price: 850, category: "weapons", upgrade: "weaponLevel", level: 1 },
   { id: "pistol-upgrade-2", name: "Пистолет «Буря»", detail: "Тяжёлый ствол и урон ×3", icon: "target", price: 1700, category: "weapons", upgrade: "weaponLevel", level: 2 },
   { id: "zombie-armor", name: "Броня охотника", detail: "В режиме зомби даёт второй шанс при атаке вплотную", icon: "shield", price: 900, category: "armor", upgrade: "zombieArmor" },
@@ -124,9 +136,10 @@ function tabs(items, active, action, className = "") {
 }
 
 function homePage() {
+  const profileEmoji = shopItems.find(item => item.slotLabel === "profileEmoji" && item.id === state.profileEmoji)?.preview || state.profileEmoji || "🏹";
   return `
     <button class="home-profile-card" data-go="profile">
-      <span class="home-avatar">${icon("user")}</span>
+      <span class="home-avatar">${escapeHtml(profileEmoji)}</span>
       <span class="home-player-copy"><b>${escapeHtml(window.currentPlayerName || "Новый игрок")}</b><small>${icon("trophy")} Рейтинг: <strong>${state.rating.toLocaleString("ru-RU")}</strong></small></span>
       <span class="home-player-crown">${icon("shield")}</span>
     </button>
@@ -154,18 +167,18 @@ function homePage() {
 
 function duelPage() {
   const modes = [
-    { id: "mountain", name: "Горное стрельбище", subtitle: "Дистанция · 38 м", art: "mountain", tag: "Движущаяся мишень · дуга стрелы" },
-    { id: "duel", name: "Дуэль с ботом", subtitle: "Матч · до 3 раундов", art: "users", tag: "Противник впереди · стреляй вверх" },
-    { id: "tulpar", name: "Тулпар", subtitle: "Дистанция · 35 м", art: "horse", tag: "Быстрая движущаяся мишень" },
-    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · ∞ стрел", art: "target", tag: "Попади как можно больше раз" },
-    { id: "zombie", name: "Натиск зомби", subtitle: "Зомби наступают сверху", art: "skull", tag: "Диагональное движение · щиты · бонусы" },
-    { id: "birds", name: "Лётный рубеж", subtitle: "2D · стрельба вверх", art: "target", tag: "Попадай по летящим птицам" }
+    { id: "mountain", name: "Горное стрельбище", subtitle: "38 метров · 10 стрел", art: "mountain", tag: "Освой натяжение, ветер и дугу стрелы", bestKey: "zhaachy_mountain_best", style: "3D" },
+    { id: "duel", name: "Дуэль с ботом", subtitle: "Тактика · до 3 раундов", art: "users", tag: "Двигайся, уклоняйся и побеждай", bestKey: "zhaachy_duel_best", style: "3D" },
+    { id: "tulpar", name: "Тулпар", subtitle: "35 метров · 8 стрел", art: "horse", tag: "Проверь реакцию на резких виражах", bestKey: "zhaachy_tulpar_best", style: "3D" },
+    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Набери максимум за один короткий забег", bestKey: "zhaachy_range_best", style: "3D" },
+    { id: "zombie", name: "Натиск зомби", subtitle: "Бесконечные волны · выживание", art: "skull", tag: "Целься в слабые места и собирай бонусы", bestKey: "zhaachy_zombie_best", style: "3D" },
+    { id: "birds", name: "Лётный рубеж", subtitle: "3D-охота · 30 стрел", art: "target", tag: "Попадай по птицам в горах Тянь-Шаня", bestKey: "zhaachy_birds_best", style: "3D" }
   ];
-  return `${heading("Испытания", "2D СТРЕЛЬБА")}
-    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Тренируй меткость в 2D</b><p>Целься и рассчитывай дугу стрелы. Сразись с ботом в дуэли или отбивайся от приближающихся волн зомби.</p></div></section>
-    <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">${modes.length} ИСПЫТАНИЙ</span></div>
-    <div class="game-list">${modes.map((mode, index) => `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">0${index + 1}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button gold-button" data-action="start-2d" data-value="${mode.id}">Играть · 2D</button></article>`).join("")}</div>
-    <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки. Награда за завершённую игру ограничена.</p>`;
+  return `${heading("Испытания", "6 РЕЖИМОВ")}
+    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Единый 3D-мир Тянь-Шаня</b><p>Все испытания проходят в объёмной горной долине: стреляй по мишеням и птицам, сражайся с соперником или выживай среди волн зомби.</p></div></section>
+    <div class="section-heading"><h2>Испытания для тебя</h2><span class="eyebrow">${modes.length} РЕЖИМОВ</span></div>
+    <div class="game-list">${modes.map((mode, index) => { let best = 0; try { best = Number(localStorage.getItem(mode.bestKey)) || 0; } catch {} return `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">${mode.style} · ${String(index + 1).padStart(2, "0")}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span><span class="mode-record">${best ? `Твой рекорд · ${best.toLocaleString("ru-RU")}` : "Первый рекорд ещё впереди"}</span></div><button class="small-button gold-button" data-action="start-game" data-value="${mode.id}">Войти в 3D</button></article>`; }).join("")}</div>
+    <p class="challenge-note">${icon("shield")} Личный рекорд сохраняется отдельно для каждого режима. Управление работает мышью, клавиатурой и касанием.</p>`;
 }
 
 function tournamentsPage() {
@@ -211,20 +224,21 @@ function shopPage() {
   const visible = shopTab === "all" ? shopItems : shopItems.filter(item => item.category === shopTab);
   return `${heading("Мастерская", "АРТЕФАКТЫ КОЧЕВНИКОВ")}
     <section class="shop-banner"><div><span class="eyebrow">СОБЕРИ СВОЙ ОБРАЗ</span><h2>Снаряжение<br>с характером</h2><p>Открывай узоры и настраивай снаряжение для стрельбы.</p></div>${icon("bow")}</section>
-    ${tabs([["all", "Всё"], ["skins", "Скины"], ["weapons", "Оружие"], ["armor", "Броня"], ["packs", "Наборы"], ["currency", "Монеты"]], shopTab, "shop-tab")}
+    ${tabs([["all", "Всё"], ["skins", "Скины"], ["weapons", "Оружие"], ["armor", "Броня"], ["emojis", "Знаки"], ["packs", "Наборы"], ["currency", "Монеты"]], shopTab, "shop-tab", "shop-tabs")}
     <div class="shop-grid">${visible.map(item => {
       const owned = state.ownedItems.includes(item.id);
       const equipped = item.slotLabel && state[item.slotLabel] === item.id;
       const actionLabel = item.reward ? "Скоро" : equipped ? "Надето" : item.slotLabel && owned ? "Надеть" : owned ? "Куплено" : "Купить";
-      return `<article class="shop-grid-card"><div class="item-art item-art-${item.icon}">${icon(item.icon)}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${item.reward ? "Скоро" : owned ? "Открыто" : `${icon("coin")} ${item.price}`}</span><button class="small-button${equipped || owned && !item.slotLabel ? " secondary" : ""}" data-action="buy" data-value="${item.id}" ${equipped || owned && !item.slotLabel || item.reward ? "disabled" : ""}>${actionLabel}</button></div></article>`;
+      return `<article class="shop-grid-card"><div class="item-art item-art-${item.icon}">${item.preview ? `<span class="item-preview">${item.preview}</span>` : icon(item.icon)}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${item.reward ? "Скоро" : owned ? "Открыто" : `${icon("coin")} ${item.price}`}</span><button class="small-button${equipped || owned && !item.slotLabel ? " secondary" : ""}" data-action="buy" data-value="${item.id}" ${equipped || owned && !item.slotLabel || item.reward ? "disabled" : ""}>${actionLabel}</button></div></article>`;
     }).join("")}</div>
     <p class="page-kicker shop-note">Наборы монет скоро появятся в магазине.</p>`;
 }
 
 function profilePage() {
   const winRate = state.games ? Math.round((state.wins / state.games) * 100) : 0;
+  const profileEmoji = shopItems.find(item => item.slotLabel === "profileEmoji" && item.id === state.profileEmoji)?.preview || state.profileEmoji || "🏹";
   return `${heading("Профиль", "ПУТЬ СТРЕЛКА")}
-    <section class="profile-card"><div class="profile-avatar">${icon("user")}</div><div class="profile-head"><h2>${escapeHtml(window.currentPlayerName || "Новый игрок")}</h2><p>ID 012546 · Бишкек</p><span class="profile-badge">${icon("shield")} Стрелок степи</span></div><button class="chat-button" data-action="edit-profile" aria-label="Изменить профиль">${icon("edit")}</button></section>
+    <section class="profile-card"><div class="profile-avatar">${escapeHtml(profileEmoji)}</div><div class="profile-head"><h2>${escapeHtml(window.currentPlayerName || "Новый игрок")}</h2><p>ID 012546 · Бишкек</p><span class="profile-badge">${icon("shield")} Стрелок степи</span></div><button class="chat-button" data-action="edit-profile" aria-label="Изменить профиль">${icon("edit")}</button></section>
     <div class="profile-stats"><div class="profile-stat"><b>${state.rating.toLocaleString("ru-RU")}</b><small>Рейтинг</small></div><div class="profile-stat"><b>${state.wins}</b><small>Победы</small></div><div class="profile-stat"><b>${state.tournaments}</b><small>Турниры</small></div></div>
     ${tabs([["stats", "Статистика"], ["settings", "Настройки"]], profileTab, "profile-tab")}
     ${profileTab === "stats"

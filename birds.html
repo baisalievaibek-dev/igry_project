@@ -37,7 +37,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#9fc6c3;col
 .eyebrow{display:block;margin-bottom:12px;color:#c5d5d0;font-size:10px;font-weight:800;letter-spacing:.18em}
 h1{margin:0 0 10px;color:var(--gold);font-size:clamp(23px,6vw,32px);line-height:1.15}
 .card p{margin:10px 0;color:#e3e3d8;font-size:14px;line-height:1.65}
-.difficulty-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0 5px;padding:5px;border:1px solid #efd6ab44;border-radius:13px 4px;background:#08151b66}
+.difficulty-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:17px 0 5px;padding:5px;border:1px solid #efd6ab44;border-radius:13px 4px;background:#08151b66}
 .difficulty-choice{min-height:44px;margin:0;padding:9px 10px;border-color:transparent;border-radius:9px 3px;background:transparent;color:#d7d9d0;font-size:12px}
 .difficulty-choice[aria-pressed="true"]{border-color:#f4ddb688;background:linear-gradient(120deg,#e7c18c,#b87b58);color:#17252b;box-shadow:0 3px 12px #080f1466}
 .difficulty-note{min-height:32px;margin:3px 0 8px!important;color:#c3d0c6!important;font-size:11px!important;line-height:1.45!important}
@@ -73,6 +73,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     <p id="modeIntro">Птицы летят над долиной, а ты стреляешь по ним снизу. Передвигайся по площадке и попадай, пока они не улетели. Три упущенные птицы — конец раунда.</p>
     <p id="controlsIntro">Оттяни палец назад, чтобы прицелиться и набрать силу, затем отпусти. Стрелы летят по дуге.</p>
     <div class="difficulty-picker" role="group" aria-label="Сложность режима">
+      <button class="difficulty-choice" type="button" data-difficulty="easy" aria-pressed="false">Лёгкая</button>
       <button class="difficulty-choice" type="button" data-difficulty="medium" aria-pressed="true">Средняя</button>
       <button class="difficulty-choice" type="button" data-difficulty="hard" aria-pressed="false">Сложная</button>
     </div>
@@ -96,6 +97,8 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   const $=id=>document.getElementById(id);
   const mountainBackdrop=new Image();
   mountainBackdrop.src='assets/kyrgyz-mountains.jpg';
+  const archerRunSprites=[0,1,2].map(index=>{const sprite=new Image();sprite.src=`assets/archer-run-${index}.png`;return sprite});
+  const archerAimSprite=new Image();archerAimSprite.src='assets/archer-aim.png';
   let playerLook={};
   try{const saved=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}');playerLook=saved&&typeof saved==='object'?saved:{}}catch{}
   const requestedModeId=new URLSearchParams(location.search).get('mode')||'birds';
@@ -113,19 +116,20 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   const canMovePlayer=mode.kind==='birds'||mode.kind==='duel'||mode.kind==='zombie';
   const difficultyKey=`jaa-oyunu-difficulty-${modeId}`;
   let difficulty='medium';
-  try{difficulty=localStorage.getItem(difficultyKey)==='hard'?'hard':'medium'}catch{}
+  try{difficulty=['easy','medium','hard'].includes(localStorage.getItem(difficultyKey))?localStorage.getItem(difficultyKey):'medium'}catch{}
   const difficultyProfiles={
+    easy:{birds:{spawn:2.2,max:2,speed:.48,misses:7,grace:8,turn:.45},target:{speed:.64,radius:1.28,wind:.45},duel:{cooldown:3.1,speed:230,movement:.28},zombie:{spawn:1.8,speed:.64,hp:.55,shield:.45,max:3}},
     medium:{birds:{spawn:1.55,max:3,speed:.64,misses:5,grace:5,turn:.65},target:{speed:.8,radius:1.12,wind:.7},duel:{cooldown:2.35,speed:300,movement:.45},zombie:{spawn:1.4,speed:.8,hp:.72,shield:.65,max:4}},
     hard:{birds:{spawn:.8,max:5,speed:1.12,misses:3,grace:0,turn:1},target:{speed:1.22,radius:.82,wind:1.35},duel:{cooldown:1.12,speed:475,movement:1.2},zombie:{spawn:.82,speed:1.16,hp:1.35,shield:1.3,max:8}}
   };
   const difficultyProfile=()=>difficultyProfiles[difficulty];
   const difficultyNote=()=>{
     const notes={
-      birds:{medium:'Птицы летят медленнее; 5 промахов и первые секунды без потери жизней.',hard:'Птицы быстрее и манёвреннее; после 3 промахов раунд закончится.'},
-      target:{medium:'Спокойнее цель, шире мишень и слабее ветер.',hard:'Цель быстрее, мишень меньше, порывы ветра сильнее.'},
-      timed:{medium:'Шире мишень и спокойнее движение — набери очки за 30 секунд.',hard:'Мишень меньше и быстрее; ветер сильнее.'},
-      duel:{medium:'Бот стреляет реже и медленнее, чтобы можно было освоиться.',hard:'Бот быстрее двигается и чаще стреляет.'},
-      zombie:{medium:'Зомби медленнее и слабее; волны подходят постепенно.',hard:'Зомби быстрее, крепче и наступают плотнее.'}
+      birds:{easy:'Медленные птицы, 7 ошибок и длинная разминка — спокойно освой прицел.',medium:'Сбалансированный темп, 5 ошибок и короткая разминка.',hard:'Птицы быстрее и манёвреннее; после 3 промахов раунд закончится.'},
+      target:{easy:'Мишень крупнее, движется медленнее, ветер слабый.',medium:'Сбалансированные скорость цели и сила ветра.',hard:'Цель быстрее, мишень меньше, порывы ветра сильнее.'},
+      timed:{easy:'Крупная мишень и слабый ветер помогут освоиться за 30 секунд.',medium:'Сбалансированный темп на 30 секунд.',hard:'Мишень меньше и быстрее; ветер сильнее.'},
+      duel:{easy:'Бот медленно двигается и редко стреляет.',medium:'Бот даёт время прицелиться и отвечает с умеренной скоростью.',hard:'Бот быстрее двигается и чаще стреляет.'},
+      zombie:{easy:'Небольшие волны медленных зомби с низким запасом здоровья.',medium:'Волны постепенно растут, есть время собирать бонусы.',hard:'Зомби быстрее, крепче и наступают плотнее.'}
     };
     $('difficultyNote').textContent=notes[mode.kind]?.[difficulty]||'';
     document.querySelectorAll('[data-difficulty]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.difficulty===difficulty)));
@@ -143,7 +147,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   else if(mode.kind==='birds')$('hint').textContent='Птицы над тобой. Двигайся ◀ ▶ или A/D и стреляй вверх.';
   else if(mode.kind==='target'||mode.kind==='timed')$('hint').textContent='Оттяни палец назад, прицелься по дуге и отпусти.';
   const startingHp=mode.kind==='duel'&&playerLook.duelArmor?5:3;
-  const state={width:0,height:0,dpr:1,playing:false,score:0,misses:0,missLimit:difficultyProfile().birds.misses,birdGrace:0,wave:1,spawnIn:.6,fireIn:0,playerX:.5,playerDepth:.5,playerVX:0,playerVDepth:0,facing:1,walkPhase:0,walking:false,shotPose:0,keys:new Set(),birds:[],arrows:[],particles:[],clouds:[],last:performance.now(),time:0,drawing:null,target:null,bot:{x:.5,hp:3,shootIn:1},zombies:[],bonuses:[],bonusFlash:'',bonusFlashUntil:0,damageBoostUntil:0,hp:startingHp,maxHp:startingHp,round:1,playerRounds:0,botRounds:0,roundPause:0,remaining:30,arrowCount:0,hits:0,zombieArmorCharge:false,wind:0,windIn:0};
+  const state={width:0,height:0,dpr:1,playing:false,score:0,misses:0,missLimit:difficultyProfile().birds.misses,birdGrace:0,wave:1,spawnIn:.6,fireIn:0,playerX:.5,playerDepth:.5,playerVX:0,playerVDepth:0,facing:1,walkPhase:0,walking:false,shotPose:0,keys:new Set(),birds:[],arrows:[],particles:[],clouds:[],last:performance.now(),time:0,drawing:null,target:null,bot:{x:.5,hp:3,shootIn:1},zombies:[],bonuses:[],bonusFlash:'',bonusFlashUntil:0,damageBoostUntil:0,hp:startingHp,maxHp:startingHp,round:1,playerRounds:0,botRounds:0,roundPause:0,remaining:30,arrowCount:0,hits:0,streak:0,zombieArmorCharge:false,wind:0,windIn:0};
   const ARROW_GRAVITY=430;
   const WIND_ACCELERATION=26;
   const hasWind=mode.kind==='target'||mode.kind==='timed';
@@ -165,6 +169,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   function hud(){
     $('score').textContent=state.score.toLocaleString('ru-RU');
     $('wave').textContent=mode.kind==='timed'?`${Math.ceil(state.remaining)}с · ∞ стрел`:mode.kind==='duel'?`Раунд ${state.round} · ${state.playerRounds}:${state.botRounds} · ∞ стрел`:mode.kind==='zombie'?`Волна ${state.wave} · ${state.zombies.length} врагов · ∞ стрел`:mode.kind==='target'?`${state.arrowCount} стрел · ∞`:`Волна ${state.wave} · ∞ стрел`;
+    if(state.streak>=3)$('wave').textContent+=` · Серия ${state.streak}`;
     $('lives').textContent=mode.kind==='duel'?`Ты: ${state.hp}/${state.maxHp} · бот: ${state.bot.hp}/3`:mode.kind==='zombie'?`Здоровье: ${state.hp}/5${state.zombieArmorCharge?' · броня':''}${state.damageBoostUntil>state.time?' · усиление':''}`:mode.kind==='timed'?'Попаданий: '+state.hits:mode.kind==='birds'?state.playing&&state.time<state.birdGrace?`Разминка · ${Math.ceil(state.birdGrace-state.time)}с`:`Упущено: ${state.misses} / ${state.missLimit}`:`Упущено: ${state.misses} / 3`;
     if(hasWind){
       const speed=Math.abs(state.wind);
@@ -225,10 +230,13 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   }
   function drawDuelBackground(){
     const {width:w,height:h}=state;
-    const outside=ctx.createLinearGradient(0,0,w,h);
-    outside.addColorStop(0,'#172a30');outside.addColorStop(.5,'#31413b');outside.addColorStop(1,'#151e23');
-    ctx.fillStyle=outside;ctx.fillRect(0,0,w,h);
-    const margin=Math.max(16,w*.055),top=Math.max(58,h*.085),arenaW=w-margin*2,arenaH=h-top-margin;
+    if(mountainBackdrop.complete&&mountainBackdrop.naturalWidth){
+      const scale=Math.max(w/mountainBackdrop.naturalWidth,h/mountainBackdrop.naturalHeight),iw=mountainBackdrop.naturalWidth*scale,ih=mountainBackdrop.naturalHeight*scale;
+      ctx.drawImage(mountainBackdrop,(w-iw)/2,(h-ih)/2,iw,ih);ctx.fillStyle='#10182088';ctx.fillRect(0,0,w,h);
+    }else{
+      const outside=ctx.createLinearGradient(0,0,w,h);outside.addColorStop(0,'#172a30');outside.addColorStop(.5,'#31413b');outside.addColorStop(1,'#151e23');ctx.fillStyle=outside;ctx.fillRect(0,0,w,h);
+    }
+    const margin=Math.max(16,w*.055),top=Math.max(86,h*.2),arenaW=w-margin*2,arenaH=h-top-margin;
     const floor=ctx.createLinearGradient(0,top,0,top+arenaH);
     floor.addColorStop(0,'#a48b64');floor.addColorStop(.22,'#847253');floor.addColorStop(.62,'#6f6049');floor.addColorStop(1,'#403e36');
     ctx.fillStyle=floor;ctx.fillRect(margin,top,arenaW,arenaH);
@@ -469,6 +477,22 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   function drawArcher(){
     if(topDownArena){drawTopDownArcher();return}
     const pose=playerPose();
+    const sprite=state.drawing||state.shotPose>0?archerAimSprite:state.walking?archerRunSprites[Math.floor(state.time*9)%archerRunSprites.length]:archerAimSprite;
+    if(sprite.complete&&sprite.naturalWidth){
+      const height=pose.height*1.08,width=height*sprite.naturalWidth/sprite.naturalHeight;
+      ctx.save();ctx.translate(pose.x,pose.y);ctx.scale(state.facing,1);ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(sprite,-width/2,-height,width,height);
+      if(playerLook.armorSkin==='armor-sky'||playerLook.armorSkin==='armor-gold'){
+        const gold=playerLook.armorSkin==='armor-gold',plate=gold?'#98713d':'#4c7d8b',trim=gold?'#f0cf7a':'#a9dce4';
+        ctx.fillStyle=plate;ctx.strokeStyle=trim;ctx.lineWidth=Math.max(2,height*.009);ctx.beginPath();
+        ctx.moveTo(-height*.18,-height*.68);ctx.lineTo(-height*.045,-height*.65);ctx.lineTo(height*.005,-height*.41);ctx.lineTo(-height*.13,-height*.39);ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.fillStyle=trim;ctx.beginPath();ctx.arc(-height*.105,-height*.55,height*.018,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+      if(state.drawing){const shot=pullShot(state.drawing);drawTrajectory(shot);$('drawPower').style.width=`${shot.charge*100}%`;$('drawMeter').classList.add('active');$('fire').classList.add('active')}
+      else{$('drawMeter').classList.remove('active');$('fire').classList.remove('active')}
+      return;
+    }
     ctx.save();
     ctx.globalAlpha=.44;
     ctx.fillStyle='#111b19';ctx.beginPath();ctx.ellipse(pose.x,pose.y+2,pose.width*.33,pose.width*.085,0,0,Math.PI*2);ctx.fill();
@@ -501,12 +525,18 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     ctx.fillStyle='#40352b';ctx.beginPath();ctx.roundRect(-3,-67,6,8,1.5);ctx.fill();
     ctx.fillStyle='#e0c58c';ctx.fillRect(-1,-65,2,4);
 
-    const tunic=ctx.createLinearGradient(-16,-100,16,-100);tunic.addColorStop(0,'#263f35');tunic.addColorStop(.42,'#477354');tunic.addColorStop(.72,'#355d44');tunic.addColorStop(1,'#243d35');
+    const outfit=playerLook.armorSkin==='armor-sky'?['#253f54','#47859a','#315f77']:playerLook.armorSkin==='armor-gold'?['#51402d','#9b743d','#6b4d2d']:['#263f35','#477354','#355d44'];
+    const tunic=ctx.createLinearGradient(-16,-100,16,-100);tunic.addColorStop(0,outfit[0]);tunic.addColorStop(.42,outfit[1]);tunic.addColorStop(.72,outfit[2]);tunic.addColorStop(1,outfit[0]);
     ctx.fillStyle=tunic;ctx.beginPath();
     ctx.moveTo(-13,-116);ctx.quadraticCurveTo(-17,-103,-14,-65);
     ctx.quadraticCurveTo(0,-58,15,-66);ctx.lineTo(13,-113);
     ctx.quadraticCurveTo(0,-122,-13,-116);ctx.closePath();ctx.fill();
-    const vest=ctx.createLinearGradient(-10,-110,11,-70);vest.addColorStop(0,'#58805a');vest.addColorStop(.55,'#416d50');vest.addColorStop(1,'#294938');ctx.fillStyle=vest;ctx.beginPath();ctx.moveTo(-11,-112);ctx.lineTo(2,-109);ctx.lineTo(7,-69);ctx.lineTo(-9,-68);ctx.closePath();ctx.fill();
+    const vest=ctx.createLinearGradient(-10,-110,11,-70);vest.addColorStop(0,outfit[1]);vest.addColorStop(.55,outfit[2]);vest.addColorStop(1,outfit[0]);ctx.fillStyle=vest;ctx.beginPath();ctx.moveTo(-11,-112);ctx.lineTo(2,-109);ctx.lineTo(7,-69);ctx.lineTo(-9,-68);ctx.closePath();ctx.fill();
+    if(playerLook.armorSkin&&playerLook.armorSkin!=='armor-default'){
+      const trim=playerLook.armorSkin==='armor-sky'?'#a9dce4':'#edcb76';
+      ctx.fillStyle=playerLook.armorSkin==='armor-sky'?'#547c89':'#9b713d';ctx.beginPath();ctx.moveTo(-14,-111);ctx.lineTo(-7,-116);ctx.lineTo(-2,-107);ctx.lineTo(-8,-99);ctx.closePath();ctx.moveTo(8,-113);ctx.lineTo(14,-109);ctx.lineTo(11,-99);ctx.lineTo(4,-106);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,-110);ctx.lineTo(-7,-103);ctx.moveTo(11,-108);ctx.lineTo(7,-102);ctx.stroke();
+    }
     ctx.strokeStyle='#73916a';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-10,-107);ctx.lineTo(-7,-77);ctx.moveTo(2,-107);ctx.lineTo(5,-78);ctx.stroke();
     ctx.strokeStyle='#c0a36d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,-72);ctx.lineTo(14,-72);ctx.stroke();
     ctx.fillStyle='#a7814f';ctx.beginPath();ctx.roundRect(4,-77,9,8,2);ctx.fill();
@@ -524,9 +554,9 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
 
     const topDownShot=mode.kind==='birds'||topDownArena;
     if(!topDownShot){
-      ctx.strokeStyle='#553b2b';ctx.lineWidth=4;ctx.lineCap='round';
+      ctx.strokeStyle=playerLook.bowSkin==='bow-nomad'?'#c28b46':playerLook.bowSkin==='bow-ice'?'#72c4d0':'#553b2b';ctx.lineWidth=4;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(34,-153);ctx.quadraticCurveTo(55,-115,34,-77);ctx.stroke();
-      ctx.strokeStyle='#d9c49a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(34,-153);ctx.lineTo(34,-77);ctx.stroke();
+      ctx.strokeStyle=playerLook.bowSkin==='bow-ice'?'#e1fbff':'#d9c49a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(34,-153);ctx.lineTo(34,-77);ctx.stroke();
     }
     ctx.fillStyle='#c9956c';ctx.beginPath();ctx.arc(0,-124,5,0,Math.PI*2);ctx.fill();
     const face=ctx.createLinearGradient(-12,-153,12,-132);face.addColorStop(0,'#e1b58b');face.addColorStop(.6,'#cf9870');face.addColorStop(1,'#9b694f');ctx.fillStyle=face;ctx.beginPath();ctx.arc(0,-143,14,0,Math.PI*2);ctx.fill();
@@ -572,8 +602,9 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     ctx.fillStyle='#302b26';ctx.beginPath();ctx.ellipse(-8*scale,25*scale,6*scale,4*scale,0,0,Math.PI*2);ctx.ellipse(8*scale,25*scale,6*scale,4*scale,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#8c7657';ctx.beginPath();ctx.ellipse(-9*scale,24*scale,3*scale,1.3*scale,0,0,Math.PI*2);ctx.ellipse(7*scale,24*scale,3*scale,1.3*scale,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#49372b';ctx.beginPath();ctx.roundRect(-14*scale,-2*scale,28*scale,25*scale,8*scale);ctx.fill();
-    ctx.fillStyle='#315844';ctx.beginPath();ctx.ellipse(0,1*scale,12*scale,17*scale,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#416d50';ctx.beginPath();ctx.ellipse(-3*scale,-3*scale,8*scale,11*scale,-.12,0,Math.PI*2);ctx.fill();
+    const topColor=playerLook.armorSkin==='armor-sky'?'#47798a':playerLook.armorSkin==='armor-gold'?'#92703e':'#315844';
+    ctx.fillStyle=topColor;ctx.beginPath();ctx.ellipse(0,1*scale,12*scale,17*scale,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=playerLook.armorSkin==='armor-sky'?'#75aabc':playerLook.armorSkin==='armor-gold'?'#bd954b':'#416d50';ctx.beginPath();ctx.ellipse(-3*scale,-3*scale,8*scale,11*scale,-.12,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#a5a17a';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(-7*scale,-9*scale);ctx.lineTo(3*scale,10*scale);ctx.stroke();
     ctx.fillStyle='#c0a36d';ctx.beginPath();ctx.roundRect(-12*scale,1*scale,5*scale,8*scale,2*scale);ctx.roundRect(7*scale,1*scale,5*scale,8*scale,2*scale);ctx.fill();
     ctx.strokeStyle='#e2c98e';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(-11*scale,3*scale);ctx.lineTo(-8*scale,3*scale);ctx.moveTo(8*scale,3*scale);ctx.lineTo(11*scale,3*scale);ctx.stroke();
@@ -594,9 +625,9 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     ctx.strokeStyle='#d0b77f';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(-16*scale,-8*scale);ctx.lineTo(-11*scale,-8*scale);ctx.stroke();
     ctx.restore();
     const bowX=pose.x+18*scale,bowTop=pose.y-36*scale,bowBottom=pose.y-19*scale;
-    ctx.strokeStyle='#553b2b';ctx.lineWidth=3*scale;ctx.lineCap='round';
+    ctx.strokeStyle=playerLook.bowSkin==='bow-nomad'?'#c28b46':playerLook.bowSkin==='bow-ice'?'#72c4d0':'#553b2b';ctx.lineWidth=3*scale;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(bowX,bowTop);ctx.quadraticCurveTo(bowX+9*scale,(bowTop+bowBottom)/2,bowX,bowBottom);ctx.stroke();
-    ctx.strokeStyle='#d9c49a';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(bowX,bowTop);ctx.lineTo(bowX,bowBottom);ctx.stroke();
+    ctx.strokeStyle=playerLook.bowSkin==='bow-ice'?'#e1fbff':'#d9c49a';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(bowX,bowTop);ctx.lineTo(bowX,bowBottom);ctx.stroke();
     if(state.drawing){
       const shot=pullShot(state.drawing);
       ctx.strokeStyle='#d9c49a';ctx.lineWidth=1.5*scale;
@@ -719,10 +750,10 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     ctx.save();ctx.translate(arrow.x,arrow.y);ctx.rotate(angle);
     ctx.globalAlpha=.2;ctx.strokeStyle=arrow.owner==='bot'?'#ff785e':'#f5d69c';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(8,0);ctx.stroke();
     ctx.globalAlpha=1;
-    ctx.strokeStyle='#392d25';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(11,0);ctx.stroke();
+    ctx.strokeStyle=arrow.owner==='player'&&playerLook.arrowSkin==='arrow-tulpar'?'#f5d894':'#392d25';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(11,0);ctx.stroke();
     ctx.strokeStyle='#ead5a9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,-.7);ctx.lineTo(11,-.7);ctx.stroke();
     ctx.fillStyle='#d9b36f';ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(9,-3.3);ctx.lineTo(10,0);ctx.lineTo(9,3.3);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#a85f4b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-15,-4);ctx.moveTo(-10,0);ctx.lineTo(-15,4);ctx.stroke();
+    ctx.strokeStyle=arrow.owner==='player'&&playerLook.arrowSkin==='arrow-tulpar'?'#d85845':'#a85f4b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(-15,-4);ctx.moveTo(-10,0);ctx.lineTo(-15,4);ctx.stroke();
     ctx.strokeStyle='#f8e9c8';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-12,-1);ctx.lineTo(9,-1);ctx.stroke();
     ctx.restore();
   }
@@ -808,12 +839,14 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
     }
     $('resultTitle').textContent=state.score>=1000?'Отличная меткость!':mode.kind==='duel'&&state.playerRounds>state.botRounds?'Победа в дуэли!':'Раунд завершён';
     const details=mode.kind==='duel'?`Раундов выиграно: ${state.playerRounds}:${state.botRounds}. Здоровье: ${state.hp}/${state.maxHp}.`:mode.kind==='zombie'?`Побеждено врагов: ${state.score}. Достигнута волна: ${state.wave}.`:mode.kind==='timed'?`Попаданий: ${state.hits}. Время: ${Math.max(0,Math.ceil(state.remaining))} сек.`:mode.kind==='target'?`Попаданий: ${state.hits}. Стрел выпущено: ${state.arrowCount} (боезапас бесконечный).`:`Волна: ${state.wave}. Упущено птиц: ${state.misses}/${state.missLimit}.`;
-    $('resultText').textContent=`Счёт: ${state.score}. Сложность: ${difficulty==='hard'?'Сложная':'Средняя'}. ${details} Награда: ${reward} монет.`;
+    const accuracy=state.arrowCount?Math.round(state.hits/state.arrowCount*100):0;
+    const difficultyName={easy:'Лёгкая',medium:'Средняя',hard:'Сложная'}[difficulty];
+    $('resultText').textContent=`Счёт: ${state.score}. Сложность: ${difficultyName}. Точность: ${accuracy}% (${state.hits}/${state.arrowCount} стрел). ${details} Награда: ${reward} монет.`;
     $('result').hidden=false;
   }
   function startGame(){
     const config=difficultyProfile();
-    state.score=0;state.misses=0;state.missLimit=config.birds.misses;state.birdGrace=config.birds.grace;state.wave=1;state.spawnIn=mode.kind==='birds'?(difficulty==='medium'?1.65:.8):mode.kind==='zombie'?2.5:.5;state.fireIn=0;state.playerX=.5;state.playerDepth=.5;state.playerVX=0;state.playerVDepth=0;state.facing=1;state.walkPhase=0;state.walking=false;state.shotPose=0;state.birds=[];state.arrows=[];state.particles=[];state.zombies=[];state.bonuses=[];state.bonusFlash='';state.bonusFlashUntil=0;state.damageBoostUntil=0;state.time=0;state.drawing=null;state.playing=true;state.last=performance.now();state.arrowCount=0;state.hits=0;state.remaining=mode.duration||30;state.maxHp=mode.kind==='duel'&&playerLook.duelArmor?5:mode.kind==='duel'?3:5;state.hp=state.maxHp;state.zombieArmorCharge=mode.kind==='zombie'&&Boolean(playerLook.zombieArmor);state.round=1;state.playerRounds=0;state.botRounds=0;state.roundPause=0;state.bot={x:.5,hp:3,shootIn:config.duel.cooldown};
+    state.score=0;state.misses=0;state.missLimit=config.birds.misses;state.birdGrace=config.birds.grace;state.wave=1;state.spawnIn=mode.kind==='birds'?(difficulty==='hard'?.8:difficulty==='easy'?2.2:1.65):mode.kind==='zombie'?2.5:.5;state.fireIn=0;state.playerX=.5;state.playerDepth=.5;state.playerVX=0;state.playerVDepth=0;state.facing=1;state.walkPhase=0;state.walking=false;state.shotPose=0;state.birds=[];state.arrows=[];state.particles=[];state.zombies=[];state.bonuses=[];state.bonusFlash='';state.bonusFlashUntil=0;state.damageBoostUntil=0;state.time=0;state.drawing=null;state.playing=true;state.last=performance.now();state.arrowCount=0;state.hits=0;state.streak=0;state.remaining=mode.duration||30;state.maxHp=mode.kind==='duel'&&playerLook.duelArmor?5:mode.kind==='duel'?3:5;state.hp=state.maxHp;state.zombieArmorCharge=mode.kind==='zombie'&&Boolean(playerLook.zombieArmor);state.round=1;state.playerRounds=0;state.botRounds=0;state.roundPause=0;state.bot={x:.5,hp:3,shootIn:config.duel.cooldown};
     state.wind=hasWind?(Math.random()*2-1)*(mode.kind==='timed'?2.8:mode.fast?2.5:1.8)*config.target.wind:0;
     state.windIn=2.4;
     state.target=mode.kind==='target'||mode.kind==='timed'?{x:state.width*.72,y:state.height*.34,radius:(mode.fast?24:31)*config.target.radius,vx:(mode.fast?220:115)*config.target.speed,phase:0}:null;
@@ -960,20 +993,20 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
         for(let j=state.birds.length-1;j>=0;j--){
           const bird=state.birds[j];
           if(segmentDistanceSquared(oldX,oldY,arrow.x,arrow.y,bird.x,bird.y)<(19*bird.scale)**2){
-            state.birds.splice(j,1);state.arrows.splice(i,1);state.score+=bird.points;state.wave=1+Math.floor(state.score/500);
+            state.birds.splice(j,1);state.arrows.splice(i,1);state.hits++;state.streak++;state.score+=bird.points*(state.streak>=3?2:1)+(state.streak>=3&&state.streak%3===0?50:0);state.wave=1+Math.floor(state.score/500);
             burst(bird.x,bird.y,'#f1dfbd');hud();hit=true;break;
           }
         }
       }else if(!hit&&arrow.owner==='player'&&(mode.kind==='target'||mode.kind==='timed')&&state.target){
         const target=state.target;
         if(segmentDistanceSquared(oldX,oldY,arrow.x,arrow.y,target.x,target.y)<(target.radius+3)**2){
-          state.arrows.splice(i,1);state.score+=100;state.hits++;state.target.vx*=-1;
+          state.arrows.splice(i,1);state.score+=100+(++state.streak>=3?50:0);state.hits++;state.target.vx*=-1;
           burst(target.x,target.y,'#f1dfbd');hud();hit=true;
         }
       }else if(!hit&&mode.kind==='duel'){
         const botPose=duelistPose();
         if(arrow.owner==='player'&&segmentDistanceSquared(oldX,oldY,arrow.x,arrow.y,botPose.x,botPose.y)<duelHitRadius()**2){
-          state.arrows.splice(i,1);state.bot.hp--;state.score+=100;burst(botPose.x,botPose.y,'#bc5140');hit=true;hud();
+          state.arrows.splice(i,1);state.bot.hp--;state.hits++;state.score+=100+(++state.streak>=3?50:0);burst(botPose.x,botPose.y,'#bc5140');hit=true;hud();
           if(state.bot.hp<=0){state.playerRounds++;state.roundPause=1.1}
         }else if(arrow.owner==='bot'&&segmentDistanceSquared(oldX,oldY,arrow.x,arrow.y,playerPose().x,playerPose().y)<22**2){
           state.arrows.splice(i,1);state.hp--;burst(playerPose().x,playerPose().y,'#bc5140');hit=true;hud();
@@ -983,7 +1016,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
         for(let j=state.zombies.length-1;j>=0;j--){
           const zombie=state.zombies[j];
           if(segmentDistanceSquared(oldX,oldY,arrow.x,arrow.y,zombie.x,zombie.y)<zombieHitRadius(zombie)**2){
-            state.arrows.splice(i,1);hit=true;
+            state.arrows.splice(i,1);state.hits++;state.streak++;hit=true;
             if(zombie.shield>0){zombie.shield--;burst(zombie.x-10,zombie.y,'#d9c48e')}
             else{
               const weaponDamage=1+Math.max(0,Math.min(2,Number(playerLook.weaponLevel)||0));
@@ -1005,7 +1038,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
           }
         }
       }
-      if(!hit&&(arrow.life<=0||arrow.y< -20||arrow.y>state.height+20||arrow.x< -20||arrow.x>state.width+20))state.arrows.splice(i,1);
+      if(!hit&&(arrow.life<=0||arrow.y< -20||arrow.y>state.height+20||arrow.x< -20||arrow.x>state.width+20)){if(arrow.owner==='player')state.streak=0;state.arrows.splice(i,1)}
     }
     if(mode.kind==='duel'&&state.roundPause>0)state.arrows=[];
     if(mode.kind==='duel'&&state.roundPause<=0&&(state.playerRounds>=2||state.botRounds>=2)){endGame();return}
@@ -1048,7 +1081,7 @@ button{min-height:44px;margin:6px;padding:11px 20px;border:1px solid #f4ddb6aa;b
   bindMove('left','ArrowLeft');bindMove('right','ArrowRight');
   document.querySelectorAll('[data-difficulty]').forEach(button=>{
     button.addEventListener('click',()=>{
-      if(button.dataset.difficulty!=='medium'&&button.dataset.difficulty!=='hard')return;
+      if(!['easy','medium','hard'].includes(button.dataset.difficulty))return;
       difficulty=button.dataset.difficulty;
       try{localStorage.setItem(difficultyKey,difficulty)}catch{}
       difficultyNote();
