@@ -219,6 +219,7 @@
         <div><label>Игры</label><input type="number" id="games" min="0"></div>
         <div><label>Рейтинг</label><input type="number" id="rating" min="0"></div>
         <div><label>Лучший счёт (магазин)</label><input type="number" id="bestScore" min="0"></div>
+        <div><label>Всего очков (копятся за все игры)</label><input type="number" id="totalScore" min="0"></div>
         <div><label>Рекорд (свободная игра)</label><input type="number" id="best" min="0"></div>
         <div><label>Рекорд турнира</label><input type="number" id="tourBest" min="0"></div>
       </div>
@@ -307,7 +308,7 @@
       if (!owned.includes(0)) owned.unshift(0);
       const os = s.ownedSkins || {};
       D = {
-        coins: +s.coins || 0, wins: +s.wins || 0, games: +s.games || 0, rating: +s.rating || 0, bestScore: +s.bestScore || 0,
+        coins: +s.coins || 0, wins: +s.wins || 0, games: +s.games || 0, rating: +s.rating || 0, bestScore: +s.bestScore || 0, totalScore: +s.totalScore || 0,
         best: rn(K.best), tourBest: rn(K.tour),
         owned, sel: Number(s.selectedTheme != null ? s.selectedTheme : (t.selectedTheme != null ? t.selectedTheme : 0)) || 0,
         ownedSkins: { bow: os.bow || [0], arrow: os.arrow || [0], target: os.target || [0] },
@@ -317,7 +318,7 @@
     }
 
     function draw() {
-      ['coins', 'wins', 'games', 'rating', 'bestScore', 'best', 'tourBest'].forEach(k => $(k).value = D[k]);
+      ['coins', 'wins', 'games', 'rating', 'bestScore', 'totalScore', 'best', 'tourBest'].forEach(k => $(k).value = D[k]);
       $('themes').innerHTML = '';
       THEMES.forEach((n, i) => {
         const l = document.createElement('label'); l.className = 'chk';
@@ -357,7 +358,7 @@
     }
 
     function readInputs() {
-      ['coins', 'wins', 'games', 'rating', 'bestScore', 'best', 'tourBest'].forEach(k => D[k] = Math.max(0, Math.floor(+$(k).value || 0)));
+      ['coins', 'wins', 'games', 'rating', 'bestScore', 'totalScore', 'best', 'tourBest'].forEach(k => D[k] = Math.max(0, Math.floor(+$(k).value || 0)));
       D.sel = +$('selTheme').value || 0;
       D.selSkins[skinTab] = +$('selSkin').value || 0;
     }
@@ -366,7 +367,7 @@
       try {
         readInputs();
         const s = rd(K.state, {});
-        Object.assign(s, { coins: D.coins, wins: D.wins, games: D.games, rating: D.rating, bestScore: D.bestScore, owned: D.owned, sel: D.sel, selectedTheme: D.sel, ownedSkins: D.ownedSkins });
+        Object.assign(s, { coins: D.coins, wins: D.wins, games: D.games, rating: D.rating, bestScore: D.bestScore, totalScore: D.totalScore, owned: D.owned, sel: D.sel, selectedTheme: D.sel, ownedSkins: D.ownedSkins });
         if (Array.isArray(s.ownedThemes)) s.ownedThemes = D.owned;
         localStorage.setItem(K.state, JSON.stringify(s));
         localStorage.setItem(K.theme, JSON.stringify({ owned: D.owned, selectedTheme: D.sel }));
@@ -423,7 +424,7 @@
     $('imp').onclick = () => {
       try {
         const j = JSON.parse($('json').value);
-        ['coins', 'wins', 'games', 'rating', 'bestScore', 'best', 'tourBest'].forEach(k => { if (j[k] != null) D[k] = Math.max(0, Math.floor(+j[k] || 0)) });
+        ['coins', 'wins', 'games', 'rating', 'bestScore', 'totalScore', 'best', 'tourBest'].forEach(k => { if (j[k] != null) D[k] = Math.max(0, Math.floor(+j[k] || 0)) });
         if (Array.isArray(j.owned)) D.owned = [...new Set([0, ...j.owned.map(Number)])];
         if (j.sel != null) D.sel = +j.sel || 0;
         if (j.ownedSkins) for (const k in SKINS) if (Array.isArray(j.ownedSkins[k])) D.ownedSkins[k] = [...new Set([0, ...j.ownedSkins[k].map(Number)])];

@@ -67,6 +67,7 @@ authForm?.addEventListener("submit", async event => {
     const data = await backendApi(path, { method: "POST", body: JSON.stringify({ username, password }) });
     backendToken = data.token;
     localStorage.setItem("jaa-api-token", backendToken);
+    localStorage.setItem("jaa-username", data.user.username);
     Object.assign(state, data.profile);
     syncThemeStorage(data.profile);
     originalSaveState();

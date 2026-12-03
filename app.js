@@ -15,7 +15,12 @@ const initialState = {
   soundEnabled: false,
   notificationsEnabled: true,
   ownedThemes: [0],
-  selectedTheme: 0
+  selectedTheme: 0,
+  totalScore: 0,
+  nickname: "",
+  avatar: "",
+  city: "",
+  uid: ""
 };
 
 function loadState() {
@@ -41,6 +46,106 @@ let audioContext = null;
 let animationFrame = null;
 let toastTimer;
 
+// ---------- серверные данные (друзья/чат/уведомления) ----------
+let friendsCache = [];
+let notificationsCache = [];
+let unreadBadge = 0;
+let activeChatPeer = null;
+let chatMessagesCache = [];
+let searchResults = [];
+let friendsSubTab = "list"; // list | search
+
+function displayName() {
+  const stored = (() => { try { return JSON.parse(localStorage.getItem("jaa-oyunu-state") || "{}").nickname } catch { return "" } })();
+  return state.nickname || stored || localStorage.getItem("jaa-username") || "JaaPlayer";
+}
+
+async function apiCall(path, options = {}) {
+  const token = localStorage.getItem("jaa-api-token") || "";
+  const response = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}), ...(token ? { Authorization: "Bearer " + token } : {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Сервер катасы");
+  return data;
+}
+
+async function refreshSocial() {
+  if (!localStorage.getItem("jaa-api-token")) return;
+  try {
+    const [n, f] = await Promise.all([apiCall("/api/notifications"), apiCall("/api/friends")]);
+    notificationsCache = n.notifications || [];
+    friendsCache = f.friends || [];
+    unreadBadge = n.unread || 0;
+    const bell = document.querySelector(".bell");
+    if (bell) bell.querySelector("i").style.display = unreadBadge ? "" : "none";
+  } catch {}
+}
+
+async function pushLocalNotification(type, title, body, link = "") {
+  // локальные уведомления (достижения, подарки) — на сервере для авторизованных, локально всегда
+  notificationsCache.unshift({ id: "local" + Date.now(), type, title, body, link, read: 0, created_at: new Date().toISOString() });
+  unreadBadge++;
+  const bell = document.querySelector(".bell");
+  if (bell) bell.querySelector("i").style.display = "";
+}
+
+function notifIcon(type) {
+  return { tournament: "🏆", gift: "🎁", achievement: "🎖", friend: "♡", chat: "💬", invite: "📣", info: "📣" }[type] || "📣";
+}
+
+function timeAgo(iso) {
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return "азыр";
+  if (diff < 3600) return Math.floor(diff / 60) + " мүнөт мурун";
+  if (diff < 86400) return Math.floor(diff / 3600) + " саат мурун";
+  return new Date(iso).toLocaleDateString("ky-KG");
+}
+
+// ---------- шторка уведомлений ----------
+function openNotifDrawer() {
+  document.getElementById("notifDrawer")?.remove();
+  const items = notificationsCache.length
+    ? notificationsCache.map(n => `
+      <div class="notif-item${Number(n.read) ? "" : " unread"}" data-notif-id="${n.id}" data-notif-link="${n.link || ""}" data-notif-read="${Number(n.read)}">
+        <span class="notif-ico">${notifIcon(n.type)}</span>
+        <span class="notif-body"><b>${n.title}</b><small>${n.body}</small><small class="notif-time">${timeAgo(n.created_at)}</small></span>
+        ${Number(n.read) ? "" : '<span class="notif-dot"></span>'}
+      </div>`).join("")
+    : `<div class="empty-state"><span>🔔</span>Жаңы билдирмелер жок.</div>`;
+  const drawer = document.createElement("div");
+  drawer.id = "notifDrawer";
+  drawer.innerHTML = `
+    <div class="notif-backdrop" data-close-drawer></div>
+    <div class="notif-sheet" role="dialog" aria-label="Билдирмелер">
+      <div class="notif-head"><b>Билдирмелер</b><button class="small-button secondary" data-close-drawer>Жабуу</button></div>
+      <div class="notif-list">${items}</div>
+    </div>`;
+  document.querySelector(".phone").appendChild(drawer);
+  requestAnimationFrame(() => drawer.classList.add("open"));
+  drawer.addEventListener("click", async event => {
+    const close = event.target.closest("[data-close-drawer]");
+    if (close) { drawer.classList.remove("open"); setTimeout(() => drawer.remove(), 250); return; }
+    const item = event.target.closest(".notif-item");
+    if (!item) return;
+    const id = item.dataset.notifId;
+    const link = item.dataset.notifLink;
+    if (!String(id).startsWith("local") && Number(item.dataset.notifRead) === 0) {
+      try { await apiCall("/api/notifications", { method: "POST", body: JSON.stringify({ id: Number(id) }) }); } catch {}
+    }
+    item.classList.remove("unread");
+    item.querySelector(".notif-dot")?.remove();
+    drawer.classList.remove("open"); setTimeout(() => drawer.remove(), 250);
+    if (link) render(link);
+  });
+  // пометить все прочитанными локально
+  notificationsCache.forEach(n => n.read = 1);
+  unreadBadge = 0;
+  const bell = document.querySelector(".bell");
+  if (bell) bell.querySelector("i").style.display = "none";
+}
+
 const tournaments = [
   { id: "international", name: "Эл аралык турнир", subtitle: "Эң мыктылар таймашы", prize: "500 000", status: "Катталуу ачык", statusClass: "", date: "24–30 ноябрь", icon: "🏆", kind: "active" },
   { id: "friends-cup", name: "Достор турнири", subtitle: "Досторуң менен күч сынаш", prize: "100 000", status: "Жакында", statusClass: "soon", date: "1–5 декабрь", icon: "🏅", kind: "soon" },
@@ -53,6 +158,17 @@ const players = [
   ["4", "JaaPlayer", 12450], ["5", "Islam1337", 11870], ["6", "Itenko", 10650],
   ["7", "Adya", 9650], ["8", "KG_Prd", 8122], ["9", "Nursultan", 6110], ["10", "Zhato", 4890]
 ];
+// топ реальных игроков с сервера (ники и аватары из профилей)
+let serverTop = [];
+async function loadServerTop() {
+  if (!localStorage.getItem("jaa-api-token")) return;
+  try {
+    const data = await apiCall("/api/players/top");
+    serverTop = (data.players || []).map(p => ({ name: p.nickname || p.username, score: p.rating, avatar: p.avatar || "", current: false }));
+    if (activeView === "ranking") render("ranking");
+  } catch {}
+}
+loadServerTop();
 
 const shopItems = [
   { id: "bow", name: "Күмүш жаа", detail: "Күчтүү, так сокку", icon: "🏹", price: 250, category: "skins" },
@@ -101,7 +217,7 @@ function homePage() {
       <div class="hero-sky"></div><div class="hero-stars"></div>
       <div class="hero-mountain back"></div><div class="hero-mountain"></div><div class="hero-ground"></div>
       <div class="hero-yurt" aria-hidden="true"></div><div class="hero-rider" aria-hidden="true">🏇</div>
-      <div class="hero-copy"><div class="eyebrow">Кайрадан кош келдиң!</div><div class="avatar-main" aria-label="Оюнчунун аватары">♙</div><div class="hero-name">Жаңы оюнчу</div><div class="hero-level">♛ <span>Рейтинг</span><strong>${state.rating.toLocaleString("ky-KG")}</strong></div></div>
+      <div class="hero-copy"><div class="eyebrow">Кайрадан кош келдиң!</div><div class="avatar-main" aria-label="Оюнчунун аватары">${state.avatar ? `<img src="${state.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : "♙"}</div><div class="hero-name">${displayName()}</div><div class="hero-level">♛ <span>Рейтинг</span><strong>${state.rating.toLocaleString("ky-KG")}</strong></div></div>
       <div class="hero-rank-title">ЖАА ОЮНУ<span>🏆 &nbsp;${state.wins} жеңиш</span></div>
     </section>
     <div class="home-menus">
@@ -149,21 +265,24 @@ function tournamentDetailPage(id) {
     <section class="glass-card"><h3>Турнирдин тору</h3><div class="bracket-grid"><div class="bracket-stage"><b>Жарым финал</b><div class="bracket-match"><span>NurKamil</span><span>Beka_007</span></div><div class="bracket-match"><span>Сен</span><span>ArzatkcG</span></div></div><div class="bracket-stage"><b>Финал</b><div class="bracket-match"><span>Жеңүүчү 1</span><span>Жеңүүчү 2</span></div><small>Кайра мүмкүнчүлүк</small></div><div class="bracket-stage"><b>Чемпион</b><div class="bracket-champion">🏆<small>Аныктала элек</small></div></div></div><p class="bracket-note">Double Elimination: бир беттештен жеңилсең да, кайра таймашууга мүмкүнчүлүк бар.</p></section>
     <section class="glass-card"><h3>Байге фонду</h3><div class="prize-grid"><div class="prize-place"><span>🥇</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .6).toLocaleString("ky-KG")}</b><small>1-орун</small></div><div class="prize-place"><span>🥈</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .3).toLocaleString("ky-KG")}</b><small>2-орун</small></div><div class="prize-place"><span>🥉</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .1).toLocaleString("ky-KG")}</b><small>3-орун</small></div></div></section>
     <button class="button gold-button full" data-action="join-tournament" data-value="${tournament.id}" ${joined ? "disabled" : ""}>${joined ? "Катталдың ✓" : "Турнирге катталуу"}</button>
+    <button class="button secondary full" style="margin-top:9px" data-action="invite-friend-tournament" data-value="${tournament.id}">📣 &nbsp;Досуңду чакыруу</button>
     <button class="button secondary full" style="margin-top:9px" data-action="back">← Турнирлерге кайтуу</button>`;
 }
 
 function rankingPage() {
-  const sorted = players.map(([, name, score]) => ({ name, score: name === "JaaPlayer" ? state.rating : score }))
-    .sort((a, b) => b.score - a.score)
-    .map((player, index) => ({ ...player, place: index + 1 }));
-  const filtered = rankingTab === "friends" ? sorted.filter(player => ["JaaPlayer", "Beka_007", "NurKamil"].includes(player.name)) : rankingTab === "regional" ? sorted.slice(0, 7) : sorted;
+  // реальный игрок — на первом месте списка-заглушки заменяем на свой профиль
+  const me = { name: displayName(), score: state.rating, avatar: state.avatar, current: true };
+  const rows = serverTop.length ? serverTop.filter(p => !p.current) : players.filter(([, name]) => name !== "JaaPlayer").map(([, name, score]) => ({ name, score, avatar: "", current: false }));
+  const sorted = [...rows, me].sort((a, b) => b.score - a.score).map((p, i) => ({ ...p, place: i + 1 }));
+  const friendNames = friendsCache.filter(f => f.relation === "accepted").map(f => f.nickname || f.username);
+  const filtered = rankingTab === "friends" ? sorted.filter(p => p.current || friendNames.includes(p.name)) : rankingTab === "regional" ? sorted.slice(0, 7) : sorted;
   const labels = { general: "Жалпы рейтинг", regional: "Аймактык рейтинг", friends: "Достордун рейтинги" };
   return `${heading("Рейтинг", labels[rankingTab])}
     ${tabs([["general", "Жалпы"], ["regional", "Аймактык"], ["friends", "Достор"]], rankingTab, "ranking-tab")}
-    <div class="rank-list">${filtered.map(({ place, name, score }) => {
-      const current = name === "JaaPlayer";
+    <div class="rank-list">${filtered.map(({ place, name, score, avatar, current }) => {
       const medal = Number(place) <= 3 ? ["🥇", "🥈", "🥉"][Number(place) - 1] : place;
-      return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${medal}</span><span class="rank-face">${current ? "♙" : ["🧑", "👩", "👨"][Number(place) % 3]}</span><span class="rank-name">${name}${current ? '<span class="you-tag">СЕН</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ky-KG")}</span></div>`;
+      const face = avatar ? `<img class="rank-face" src="${avatar}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">` : `<span class="rank-face">${current ? "♙" : ["🧑", "👩", "👨"][Number(place) % 3]}</span>`;
+      return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${medal}</span>${face}<span class="rank-name">${name}${current ? '<span class="you-tag">СЕН</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ky-KG")}</span></div>`;
     }).join("")}</div>`;
 }
 
@@ -182,33 +301,130 @@ function shopPage() {
 
 function profilePage() {
   const winRate = state.games ? Math.round((state.wins / state.games) * 100) : 0;
+  const avatarHtml = state.avatar ? `<img class="profile-avatar" src="${state.avatar}" alt="Аватар">` : `<div class="profile-avatar">♙</div>`;
   return `${heading("Профиль", "Оюнчу")}
-    <section class="profile-card"><div class="profile-avatar">♙</div><div class="profile-head"><h2>JaaPlayer</h2><p>UID: 012546 · Бишкек</p><span class="profile-badge">♛ &nbsp;Жаа чебери</span></div><button class="chat-button" data-action="edit-profile" aria-label="Профилди өзгөртүү">✎</button></section>
+    <section class="profile-card">${avatarHtml}<div class="profile-head"><h2>${displayName()}</h2><p>UID: ${state.uid || "——"}${state.city ? " · " + state.city : ""}</p><span class="profile-badge">♛ &nbsp;Жаа чебери</span></div><button class="chat-button" data-action="edit-profile" aria-label="Профилди өзгөртүү">✎</button></section>
     <div class="profile-stats"><div class="profile-stat"><b>${state.rating.toLocaleString("ky-KG")}</b><small>Рейтинг</small></div><div class="profile-stat"><b>${state.wins}</b><small>Жеңиштер</small></div><div class="profile-stat"><b>${state.tournaments}</b><small>Турнирлер</small></div></div>
     ${tabs([["stats", "Статистика"], ["settings", "Жөндөөлөр"]], profileTab, "profile-tab")}
     ${profileTab === "stats"
       ? `<section class="glass-card"><h3>Оюндагы көрсөткүчтөр</h3><div class="stat-list"><div class="stat-row"><span>◷ &nbsp;Оюн убактысы</span><b>${Math.floor(state.games * 4.5 / 60)} саат ${Math.round(state.games * 4.5 % 60)} мүн</b></div><div class="stat-row"><span>◎ &nbsp;Оюндардын саны</span><b>${state.games}</b></div><div class="stat-row"><span>♛ &nbsp;Жеңиш пайызы</span><b>${winRate}%</b></div><div class="stat-row"><span>🎯 &nbsp;Эң жакшы натыйжа</span><b>${state.bestScore} упай</b></div></div></section>`
-      : `<section class="glass-card"><h3>Оюндун жөндөөлөрү</h3><div class="stat-list"><div class="stat-row"><span>🔊 &nbsp;Үн эффекттери</span><button class="small-button ${state.soundEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="soundEnabled">${state.soundEnabled ? "Күйүк" : "Өчүк"}</button></div><div class="stat-row"><span>♧ &nbsp;Билдирмелер</span><button class="small-button ${state.notificationsEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="notificationsEnabled">${state.notificationsEnabled ? "Күйүк" : "Өчүк"}</button></div><div class="stat-row"><span>🪪 &nbsp;Оюнчу ID</span><b>012546</b></div></div></section>`}
+      : `<section class="glass-card"><h3>Оюндун жөндөөлөрү</h3><div class="stat-list"><div class="stat-row"><span>🔊 &nbsp;Үн эффекттери</span><button class="small-button ${state.soundEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="soundEnabled">${state.soundEnabled ? "Күйүк" : "Өчүк"}</button></div><div class="stat-row"><span>♧ &nbsp;Билдирмелер</span><button class="small-button ${state.notificationsEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="notificationsEnabled">${state.notificationsEnabled ? "Күйүк" : "Өчүк"}</button></div><div class="stat-row"><span>🪪 &nbsp;Оюнчу ID</span><b>${state.uid || "——"}</b></div></div></section>`}
     <div class="profile-actions"><button class="button secondary" data-action="settings">⚙ Жөндөөлөр</button><button class="button secondary" data-action="logout">Чыгуу ↗</button></div>`;
 }
 
+function friendAvatar(f, size = "") {
+  return f.avatar ? `<img class="friend-avatar ${size}" src="${f.avatar}" alt="">` : `<span class="friend-avatar ${size}">${f.nickname === "Aijan_KG" ? "👩" : "♙"}</span>`;
+}
+
 function friendsPage() {
-  const friends = [
-    { name: "NurKamil", id: "012545", online: true }, { name: "ArzatkcG", id: "012548", online: true },
-    { name: "Beka_007", id: "012547", online: false }, { name: "Aijan_KG", id: "012549", online: true },
-    { name: "Itenko", id: "012532", online: false }
-  ];
   let content;
   if (friendsTab === "friends") {
-    content = `<div class="friend-list">${friends.map(friend => `<div class="friend-row"><span class="friend-avatar">${friend.name === "Aijan_KG" ? "👩" : "♙"}</span><span class="friend-meta"><b>${friend.name}</b><small>ID ${friend.id} · ${friend.online ? "Азыр онлайн" : "Офлайн"}</small></span><span class="friend-status${friend.online ? "" : " offline"}" aria-label="${friend.online ? "Онлайн" : "Офлайн"}"></span><button class="chat-button" data-action="open-chat" data-value="${friend.name}" aria-label="${friend.name} менен чат">▰</button></div>`).join("")}</div><section class="friend-invite"><h3>Досуңду оюнга чакыр!</h3><p>Досторуң менен бир команда болуп, турнирлерде жеңишке жет.</p><button class="button" data-action="invite">♡ &nbsp;Чакыруу</button></section>`;
+    if (friendsSubTab === "search") {
+      content = `<section class="glass-card"><h3>Оюнчу тапуу</h3><p class="page-kicker">ID (6 цифр) же ат (логин) боюнча издеп, достукка кош.</p>
+        <div class="search-row"><input id="playerQuery" placeholder="ID же ат…" autocomplete="off"><button class="small-button gold-button" data-action="search-players">Издөө</button></div>
+        <div id="searchResults">${searchResults.map(p => {
+          const rel = p.relation;
+          const btn = rel === "accepted" ? `<button class="small-button secondary" disabled>Досуң</button>`
+            : rel === "pending_out" ? `<button class="small-button secondary" disabled>Жөнөтүлдү…</button>`
+            : rel === "pending_in" ? `<button class="small-button gold-button" data-action="add-friend" data-value="${p.id}">Кабыл алуу</button>`
+            : `<button class="small-button gold-button" data-action="add-friend" data-value="${p.id}">+ Достук</button>`;
+          return `<div class="friend-row">${friendAvatar(p)}<span class="friend-meta"><b>${p.nickname || p.username}</b><small>ID ${p.uid || "——"} · ★ ${p.rating.toLocaleString("ky-KG")}</small></span>${btn}</div>`;
+        }).join("")}</div></section>
+        <button class="button secondary full" style="margin-top:9px" data-action="friends-sub" data-value="list">← Достордун тизмеси</button>`;
+    } else {
+      const incoming = friendsCache.filter(f => f.relation === "pending_in");
+      const list = friendsCache.filter(f => f.relation === "accepted");
+      const out = friendsCache.filter(f => f.relation === "pending_out");
+      content = `${incoming.length ? `<section class="glass-card"><h3>Достук сунуштары (${incoming.length})</h3>${incoming.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Достукка сурады</small></span><button class="small-button gold-button" data-action="add-friend" data-value="${f.id}">Кабыл алуу</button></div>`).join("")}</section>` : ""}
+        <div class="friend-list">${list.length ? list.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>ID ${f.uid || "——"} · ★ ${(f.rating || 0).toLocaleString("ky-KG")}</small></span><button class="small-button" data-action="open-chat" data-value="${f.id}" aria-label="Чат">💬</button><button class="chat-button danger" data-action="remove-friend" data-value="${f.id}" aria-label="Өчүрүү">✕</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Достор азыр жок. Издөө аркылуу кош!</div>`}</div>
+        ${out.length ? `<section class="glass-card"><h3>Жөнөтүлгөн сунуштар</h3>${out.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Жооп күтүлүүдө…</small></span></div>`).join("")}</section>` : ""}
+        <button class="button full" data-action="friends-sub" data-value="search">🔍 &nbsp;Оюнчу тапуу (ID же ат боюнча)</button>
+        <section class="friend-invite"><h3>Досуңду оюнга чакыр!</h3><p>Досторуң менен бир команда болуп, турнирлерде жеңишке жет.</p><button class="button" data-action="invite">♡ &nbsp;Чакыруу</button></section>`;
+    }
   } else if (friendsTab === "invite") {
-    content = `<section class="friend-invite" style="margin-top:0"><h3>Досуңду чакыр</h3><p>Чакыруу шилтемесин бөлүшүп, досуң менен жаа ойноп башта!</p><button class="button full" data-action="invite">♡ &nbsp;Чакыруу шилтемесин бөлүшүү</button></section><div class="section-heading"><h2>Досторуңдун коду</h2></div><div class="notice">Сенин оюнчу ID: <b>012546</b><br>Досуңду чакырыш үчүн ID номериңди жөнөт.</div>`;
+    content = `<section class="friend-invite" style="margin-top:0"><h3>Досуңду чакыр</h3><p>Чакыруу шилтемесин бөлүшүп, досуң менен жаа ойноп башта!</p><button class="button full" data-action="invite">♡ &nbsp;Чакыруу шилтемесин бөлүшүү</button></section><div class="section-heading"><h2>Досторуңдун коду</h2></div><div class="notice">Сенин оюнчу ID: <b>${state.uid || "——"}</b><br>Досуңду чакырыш үчүн ID номериңди жөнөт. Ал өзү бул ID менен сени тапып, достукка кошот.</div>`;
+  } else if (friendsTab === "chat" && activeChatPeer) {
+    const peer = friendsCache.find(f => f.id === activeChatPeer) || { nickname: "Чат", avatar: "" };
+    const msgs = chatMessagesCache.map(m => {
+      const mine = m.sender_id === (m.myId ?? -1) || m.mine;
+      return `<div class="chat-bubble${mine ? " mine" : ""}">${m.sender_name && !mine ? `<b>${m.sender_name}</b><br>` : ""}${m.text}<span class="chat-time">${new Date(m.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</span></div>`;
+    }).join("");
+    content = `<div class="chat-header">${friendAvatar(peer)}<b>${peer.nickname || peer.username}</b></div>
+      <div class="chat-box" id="chatBox">${msgs || '<div class="empty-state"><span>💬</span>Биринчи билдирүүңдү жөнөт!</div>'}</div>
+      <div class="chat-inputrow"><input id="chatInput" placeholder="Билдирүү жаз…" autocomplete="off"><button class="small-button gold-button" data-action="send-chat">➤</button></div>
+      <button class="button secondary full" style="margin-top:9px" data-action="back-to-friends">← Досторго кайтуу</button>`;
   } else {
-    content = `<section class="glass-card"><h3>Акыркы билдирүүлөр</h3><div class="chat-preview"><div class="chat-bubble">NurKamil<br>Бүгүн турнирге чогуу катышабызбы?<span class="chat-time">14:32</span></div><div class="chat-bubble mine">Ооба, даярмын! 🏹<span class="chat-time">14:34</span></div><div class="chat-bubble">Beka_007<br>Жаңы оюн режими аябай кызык экен<span class="chat-time">Кечээ</span></div></div></section><button class="button full" data-action="open-chat" data-value="NurKamil">♡ &nbsp;NurKamil менен сүйлөшүү</button>`;
+    const withChat = friendsCache.filter(f => f.relation === "accepted");
+    content = `<section class="glass-card"><h3>Досторуң менен сүйлөш</h3>${withChat.length ? withChat.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b></span><button class="small-button gold-button" data-action="open-chat" data-value="${f.id}">💬 Ачуу</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Достор жок — алгач достукка кош.</div>`}</section>`;
   }
   return `${heading("Достор", "Бирге ойно")}
     ${tabs([["friends", "Достор"], ["invite", "Чакыруу"], ["chat", "Чат"]], friendsTab, "friends-tab")}
     ${content}`;
+}
+
+// ---------- редактор профиля (модальное окно) ----------
+function openProfileEditor() {
+  document.getElementById("profileEditor")?.remove();
+  const editor = document.createElement("div");
+  editor.id = "profileEditor";
+  editor.innerHTML = `
+    <div class="notif-backdrop" data-close-editor></div>
+    <div class="notif-sheet" role="dialog" aria-label="Профилди өзгөртүү">
+      <div class="notif-head"><b>Профилди өзгөртүү</b><button class="small-button secondary" data-close-editor>Жабуу</button></div>
+      <div class="editor-body">
+        <div class="avatar-edit">
+          <div id="avatarPreview" class="profile-avatar big">${state.avatar ? `<img src="${state.avatar}" alt="">` : "♙"}</div>
+          <div class="avatar-actions">
+            <input type="file" id="avatarFile" accept="image/*" hidden>
+            <button class="small-button" data-action="pick-avatar">🖼 Галереядан</button>
+            <button class="small-button secondary" data-action="clear-avatar">Өчүрүү</button>
+          </div>
+        </div>
+        <label class="editor-label">Никнейм<input id="nickInput" maxlength="24" value="${state.nickname || ""}" placeholder="Атыңды жаз"></label>
+        <label class="editor-label">Шаар<input id="cityInput" maxlength="40" value="${state.city || ""}" placeholder="Бишкек"></label>
+        <button class="button gold-button full" data-action="save-profile">Сактоо</button>
+      </div>
+    </div>`;
+  document.querySelector(".phone").appendChild(editor);
+  requestAnimationFrame(() => editor.classList.add("open"));
+  let pendingAvatar = state.avatar;
+  editor.addEventListener("click", event => {
+    if (event.target.closest("[data-close-editor]")) { editor.classList.remove("open"); setTimeout(() => editor.remove(), 250); return; }
+    if (event.target.closest("[data-action='pick-avatar']")) editor.querySelector("#avatarFile").click();
+    if (event.target.closest("[data-action='clear-avatar']")) { pendingAvatar = ""; editor.querySelector("#avatarPreview").innerHTML = "♙"; }
+    if (event.target.closest("[data-action='save-profile']")) {
+      state.nickname = editor.querySelector("#nickInput").value.trim().slice(0, 24);
+      state.city = editor.querySelector("#cityInput").value.trim().slice(0, 40);
+      state.avatar = pendingAvatar;
+      saveState();
+      const token = localStorage.getItem("jaa-api-token");
+      if (token) apiCall("/api/profile", { method: "PUT", body: JSON.stringify(state) }).catch(() => {});
+      editor.classList.remove("open"); setTimeout(() => editor.remove(), 250);
+      showToast("Профиль сакталды! ✅");
+      render("profile");
+    }
+  });
+  editor.addEventListener("change", event => {
+    const file = event.target.closest("#avatarFile")?.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { showToast("Сүрөт өтө чоң (макс 2 МБ)"); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      // сжимаем до 256×256 для экономии места
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        const s = Math.min(img.width, img.height);
+        c.width = c.height = 256;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+        pendingAvatar = c.toDataURL("image/jpeg", .85);
+        editor.querySelector("#avatarPreview").innerHTML = `<img src="${pendingAvatar}" alt="">`;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function render(view = activeView) {
@@ -504,6 +720,7 @@ document.addEventListener("click", async event => {
   if (!button) return;
   if (button.dataset.view) {
     render(button.dataset.view);
+    if (button.dataset.view === "friends" || button.dataset.view === "profile") refreshSocial().then(() => { if (activeView === button.dataset.view) { friendsSubTab = "list"; render(button.dataset.view); } });
     return;
   }
   if (button.dataset.go) {
@@ -526,6 +743,7 @@ document.addEventListener("click", async event => {
   } else if (action === "friends-tab") {
     friendsTab = value;
     render("friends");
+    refreshSocial().then(() => { if (activeView === "friends") render("friends"); });
   } else if (action === "profile-tab") {
     profileTab = value;
     render("profile");
@@ -541,6 +759,7 @@ document.addEventListener("click", async event => {
       state.giftClaimed = true;
       state.coins += 50;
       saveState();
+      pushLocalNotification("gift", "Күндөлүк белек 🎁", "+50 тыйын алдың!", "shop");
       showToast("Күндөлүк белегиң: +50 тыйын! 🎁");
       render("home");
     }
@@ -554,6 +773,7 @@ document.addEventListener("click", async event => {
       state.tournamentEntries.push(value);
       state.tournaments += 1;
       saveState();
+      pushLocalNotification("tournament", "Катталуу түзүлдү 🏆", `${tournaments.find(item => item.id === value)?.name || "Турнир"} — сен катышуучусуң!`, "tournaments");
       showToast("Турнирге ийгиликтүү катталдың! 🏆");
       render("tournament-detail");
     }
@@ -595,23 +815,116 @@ document.addEventListener("click", async event => {
       if (error.name !== "AbortError") showToast("Чакыруу жөнөтүлгөн жок. Кайра аракет кыл.");
     }
   } else if (action === "open-chat") {
+    activeChatPeer = Number(value);
     friendsTab = "chat";
     render("friends");
-    showToast(`${value} менен чат ачылды`);
+    loadChat(activeChatPeer);
+  } else if (action === "send-chat") {
+    sendChatMessage();
+  } else if (action === "back-to-friends") {
+    activeChatPeer = null;
+    friendsTab = "friends";
+    render("friends");
   } else if (action === "edit-profile") {
-    showToast("Профилди өзгөртүү жакында кошулат.");
+    openProfileEditor();
+  } else if (action === "friends-sub") {
+    friendsSubTab = value;
+    render("friends");
+  } else if (action === "search-players") {
+    const q = document.getElementById("playerQuery")?.value?.trim();
+    if (!q) return;
+    try {
+      const data = await apiCall("/api/players/search?q=" + encodeURIComponent(q));
+      searchResults = data.players || [];
+      if (!searchResults.length) showToast("Табылган жок. ID же атты текшер.");
+      render("friends");
+    } catch (error) { showToast(error.message); }
+  } else if (action === "add-friend") {
+    try {
+      const data = await apiCall("/api/friends", { method: "POST", body: JSON.stringify({ targetId: Number(value) }) });
+      showToast(data.status === "accepted" ? "Достук кабыл алынды! ♡" : data.status === "pending" ? "Достук суранычы жөнөтүлдү! ♡" : "Досуң буга чейин эле.");
+      await refreshSocial();
+      render("friends");
+    } catch (error) { showToast(error.message); }
+  } else if (action === "remove-friend") {
+    try {
+      await apiCall("/api/friends", { method: "DELETE", body: JSON.stringify({ targetId: Number(value) }) });
+      showToast("Достордон өчүрүлдү.");
+      await refreshSocial();
+      render("friends");
+    } catch (error) { showToast(error.message); }
   } else if (action === "logout") {
-    showToast("Аккаунттан чыгуу азырынча жеткиликтүү эмес.");
+    localStorage.removeItem("jaa-api-token");
+    showToast("Аккаунттан чыктың. Кайра кире аласың.");
+    location.reload();
   } else if (action === "notifications") {
-    if (!state.notificationsEnabled) {
-      showToast("Билдирмелер жөндөөлөрдөн өчүрүлгөн.");
-    } else {
-      state.seenNotifications = true;
-      saveState();
-      showToast("Жаңы билдирмелер жок. Оюнуңду уланта бер!");
-    }
+    await refreshSocial();
+    openNotifDrawer();
+  } else if (action === "invite-friend-tournament") {
+    // приглашение друга на турнир
+    const accepted = friendsCache.filter(f => f.relation === "accepted");
+    if (!accepted.length) { showToast("Алгач достукка кош!"); return; }
+    const t = tournaments.find(item => item.id === (value || render.detailId)) || tournaments[0];
+    const drawer = document.getElementById("notifDrawer");
+    drawer?.remove();
+    const picker = document.createElement("div");
+    picker.id = "profileEditor";
+    picker.innerHTML = `
+      <div class="notif-backdrop" data-close-picker></div>
+      <div class="notif-sheet"><div class="notif-head"><b>Кимди чакырам?</b><button class="small-button secondary" data-close-picker>Жабуу</button></div>
+      <div class="notif-list">${accepted.map(f => `<div class="notif-item" data-invite-peer="${f.id}"><span class="notif-ico">${f.avatar ? `<img class="friend-avatar" src="${f.avatar}" alt="">` : "♙"}</span><span class="notif-body"><b>${f.nickname || f.username}</b></span></div>`).join("")}</div></div>`;
+    document.querySelector(".phone").appendChild(picker);
+    requestAnimationFrame(() => picker.classList.add("open"));
+    picker.addEventListener("click", async event => {
+      if (event.target.closest("[data-close-picker]")) { picker.classList.remove("open"); setTimeout(() => picker.remove(), 250); return; }
+      const peer = event.target.closest("[data-invite-peer]");
+      if (!peer) return;
+      const fid = Number(peer.dataset.invitePeer);
+      picker.classList.remove("open"); setTimeout(() => picker.remove(), 250);
+      try {
+        await apiCall("/api/chat", { method: "POST", body: JSON.stringify({ to: fid, kind: "invite", text: `${t.name} турнирине чакырам! 🏆 Байге: ${t.prize} тыйын`, payload: { tournament: t.id } }) });
+        showToast("Чакыруу жөнөтүлдү! 📣");
+        await refreshSocial();
+      } catch (error) { showToast(error.message); }
+    });
   }
 });
+
+// ---------- чат: загрузка и отправка ----------
+let myServerId = null;
+async function loadChat(peerId) {
+  if (!peerId) return;
+  try {
+    const me = await apiCall("/api/me");
+    myServerId = me.user.id;
+    const data = await apiCall("/api/chat?with=" + peerId);
+    chatMessagesCache = (data.messages || []).map(m => ({ ...m, mine: m.sender_id === myServerId }));
+    render("friends");
+  } catch (error) { showToast(error.message); }
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById("chatInput");
+  const text = input?.value?.trim();
+  if (!text || !activeChatPeer) return;
+  input.value = "";
+  try {
+    await apiCall("/api/chat", { method: "POST", body: JSON.stringify({ to: activeChatPeer, text }) });
+    chatMessagesCache.push({ sender_id: myServerId, text, created_at: new Date().toISOString(), mine: true });
+    render("friends");
+  } catch (error) { showToast(error.message); }
+}
+
+// Enter в чате и в поиске
+app.addEventListener("keydown", event => {
+  if (event.key !== "Enter") return;
+  if (event.target.id === "chatInput") { event.preventDefault(); sendChatMessage(); }
+  if (event.target.id === "playerQuery") { event.preventDefault(); document.querySelector("[data-action='search-players']")?.click(); }
+});
+
+// социальные данные: раз в 30 сек и при загрузке
+refreshSocial();
+setInterval(refreshSocial, 30000);
 
 document.getElementById("brandButton").addEventListener("click", () => render("home"));
 window.addEventListener("resize", () => { if (activeView === "game") drawGame(); });

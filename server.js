@@ -35,6 +35,10 @@ db.exec(`
     notifications_enabled INTEGER NOT NULL DEFAULT 1,
     owned_themes TEXT NOT NULL DEFAULT '[0]',
     selected_theme INTEGER NOT NULL DEFAULT 0,
+    total_score INTEGER NOT NULL DEFAULT 0,
+    nickname TEXT,
+    avatar TEXT,
+    city TEXT
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   );
@@ -72,6 +76,44 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS user_uids (
+    user_id INTEGER PRIMARY KEY,
+    uid TEXT UNIQUE NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS friendships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    friend_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, friend_id),
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY(friend_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id INTEGER NOT NULL,
+    receiver_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'chat',
+    payload TEXT,
+    read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY(receiver_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    type TEXT NOT NULL DEFAULT 'info',
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    link TEXT NOT NULL DEFAULT '',
+    read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
   CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     admin_id INTEGER,
@@ -85,12 +127,22 @@ db.exec(`
 const sessions = new Map();
 const staticTypes = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
 
-for (const [name, definition] of [["owned_themes", "TEXT NOT NULL DEFAULT '[0]'"], ["selected_theme", "INTEGER NOT NULL DEFAULT 0"]]) {
+for (const [name, definition] of [["owned_themes", "TEXT NOT NULL DEFAULT '[0]'"], ["selected_theme", "INTEGER NOT NULL DEFAULT 0"], ["total_score", "INTEGER NOT NULL DEFAULT 0"], ["nickname", "TEXT"], ["avatar", "TEXT"], ["city", "TEXT"]]) {
   const exists = db.prepare("PRAGMA table_info(profiles)").all().some(column => column.name === name);
   if (!exists) db.exec(`ALTER TABLE profiles ADD COLUMN ${name} ${definition}`);
 }
 
-for (const [name, definition] of [["role", "TEXT NOT NULL DEFAULT 'user'"], ["banned", "INTEGER NOT NULL DEFAULT 0"]]) {
+// колонка read в старых таблицах могла не создаться, если они существовали ранее
+if (!db.prepare("PRAGMA table_info(messages)").all().some(c => c.name === "read")) {
+  db.exec("ALTER TABLE messages ADD COLUMN read INTEGER NOT NULL DEFAULT 0");
+  db.exec("ALTER TABLE messages ADD COLUMN kind TEXT NOT NULL DEFAULT 'chat'");
+  db.exec("ALTER TABLE messages ADD COLUMN payload TEXT");
+}
+if (!db.prepare("PRAGMA table_info(notifications)").all().some(c => c.name === "read")) {
+  db.exec("ALTER TABLE notifications ADD COLUMN read INTEGER NOT NULL DEFAULT 0");
+}
+
+for (const [name, definition] of [["role", "TEXT NOT NULL DEFAULT 'user'"], ["banned", "INTEGER NOT NULL DEFAULT 0"], ["avatar", "TEXT"], ["nickname", "TEXT"], ["city", "TEXT"]]) {
   const exists = db.prepare("PRAGMA table_info(users)").all().some(column => column.name === name);
   if (!exists) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${definition}`);
 }
@@ -159,6 +211,17 @@ function requireAdmin(req, res) {
   return user;
 }
 
+function getOrCreateUid(userId) {
+  let row = db.prepare("SELECT uid FROM user_uids WHERE user_id=?").get(userId);
+  if (!row) {
+    let uid;
+    do { uid = String(Math.floor(100000 + Math.random() * 900000)); } while (db.prepare("SELECT 1 FROM user_uids WHERE uid=?").get(uid));
+    db.prepare("INSERT INTO user_uids(user_id,uid) VALUES (?,?)").run(userId, uid);
+    row = { uid };
+  }
+  return row.uid;
+}
+
 function profileFor(userId) {
   const row = db.prepare("SELECT * FROM profiles WHERE user_id = ?").get(userId);
   if (!row) return null;
@@ -175,8 +238,34 @@ function profileFor(userId) {
     games: row.games, bestScore: row.best_score, giftClaimed: Boolean(row.gift_claimed),
     tournamentEntries: JSON.parse(row.tournament_entries || "[]"), seenNotifications: Boolean(row.seen_notifications),
     soundEnabled: Boolean(row.sound_enabled), notificationsEnabled: Boolean(row.notifications_enabled),
-    ownedThemes: [...new Set(owned)], selectedTheme
+    ownedThemes: [...new Set(owned)], selectedTheme,
+    totalScore: row.total_score || 0, nickname: row.nickname || "", avatar: row.avatar || "", city: row.city || "",
+    uid: getOrCreateUid(userId)
   };
+}
+
+function userPublic(userId) {
+  const row = db.prepare(`SELECT u.id, u.username, p.nickname, p.avatar, p.city, p.rating, p.wins FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=?`).get(userId);
+  if (!row) return null;
+  return { id: row.id, username: row.username, nickname: row.nickname || row.username, avatar: row.avatar || "", city: row.city || "", rating: row.rating, wins: row.wins };
+}
+
+function pushNotification(userId, type, title, body, link = "") {
+  db.prepare("INSERT INTO notifications(user_id,type,title,body,link) VALUES (?,?,?,?,?)").run(userId, type, title, body, link);
+}
+
+function unreadCount(userId) {
+  return db.prepare("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read=0").get(userId).n
+    + db.prepare("SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read=0").get(userId).n
+    + friendRequestsPending(userId).length;
+}
+
+function friendRequestsPending(userId) {
+  return db.prepare(`SELECT f.id, u.id AS user_id, u.username, p.nickname, p.avatar FROM friendships f JOIN users u ON u.id=f.user_id LEFT JOIN profiles p ON p.user_id=u.id WHERE f.friend_id=? AND f.status='pending'`).all(userId);
+}
+
+function friendsOf(userId) {
+  return db.prepare(`SELECT u.id, u.username, p.nickname, p.avatar, p.city, p.rating FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_id=? THEN f.friend_id ELSE f.user_id END JOIN profiles p ON p.user_id=u.id WHERE (f.user_id=? OR f.friend_id=?) AND f.status='accepted' ORDER BY u.username`).all(userId, userId, userId);
 }
 
 async function handleApi(req, res, pathname) {
@@ -212,9 +301,99 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "PUT" && pathname === "/api/profile") {
     const state = await readBody(req);
-    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
+    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, total_score=?, nickname=?, avatar=?, city=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, Number(state.totalScore || 0), String(state.nickname || "").slice(0, 24), String(state.avatar || "").slice(0, 300000), String(state.city || "").slice(0, 40), user.id);
     return json(res, 200, { profile: profileFor(user.id) });
+  }
+
+  if (req.method === "GET" && pathname === "/api/profile/badges") {
+    return json(res, 200, { badges: profileFor(user.id) });
+  }
+
+  // ---------- поиск игроков (для добавления в друзья) ----------
+  if (req.method === "GET" && pathname === "/api/players/search") {
+    const q = String(new URL(req.url, "http://x").searchParams.get("q") || "").trim().replace(/^0+/, "");
+    if (!q) return json(res, 200, { players: [] });
+    const byUid = /^\d{5,6}$/.test(q) ? db.prepare(`SELECT u.id,u.username,p.nickname,p.avatar,p.city,p.rating,u2.uid FROM users u JOIN profiles p ON p.user_id=u.id JOIN user_uids u2 ON u2.user_id=u.id WHERE u2.uid=? AND u.id!=?`).get(q, user.id) : null;
+    const byName = db.prepare(`SELECT u.id,u.username,p.nickname,p.avatar,p.city,p.rating,u2.uid FROM users u JOIN profiles p ON p.user_id=u.id JOIN user_uids u2 ON u2.user_id=u.id WHERE (u.username LIKE ? OR p.nickname LIKE ?) AND u.id!=? LIMIT 12`).all("%" + q + "%", "%" + q + "%", user.id);
+    const players = [...(byUid ? [byUid] : []), ...byName].slice(0, 12);
+    const rel = db.prepare("SELECT user_id,friend_id,status FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)");
+    players.forEach(p => {
+      p.relation = rel.get(user.id, p.id, p.id, user.id)?.status || "none";
+    });
+    return json(res, 200, { players });
+  }
+
+  // ---------- друзья ----------
+  if (pathname === "/api/friends") {
+    if (req.method === "GET") {
+      const accepted = friendsOf(user.id).map(f => ({ ...f, relation: "accepted" }));
+      const incoming = friendRequestsPending(user.id).map(f => ({ ...f, relation: "pending_in" }));
+      const outgoing = db.prepare(`SELECT u.id,u.username,p.nickname,p.avatar,p.city,p.rating FROM friendships f JOIN users u ON u.id=f.friend_id LEFT JOIN profiles p ON p.user_id=u.id WHERE f.user_id=? AND f.status='pending'`).all(user.id).map(f => ({ ...f, relation: "pending_out" }));
+      return json(res, 200, { friends: [...incoming, ...accepted, ...outgoing] });
+    }
+    if (req.method === "POST") {
+      const { targetId } = await readBody(req);
+      const target = Number(targetId);
+      if (!Number.isInteger(target) || target === user.id) return json(res, 400, { error: "Туура эмес оюнчу" });
+      const exists = db.prepare("SELECT id,status FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)").get(user.id, target, target, user.id);
+      if (exists) {
+        if (exists.status === "pending" && exists.friend_id === user.id) {
+          db.prepare("UPDATE friendships SET status='accepted' WHERE id=?").run(exists.id);
+          pushNotification(target, "friend", "Достук кабыл алынды", user.username + " эми сенин досуң", "friends");
+          return json(res, 200, { ok: true, status: "accepted" });
+        }
+        return json(res, 200, { ok: true, status: exists.status });
+      }
+      db.prepare("INSERT INTO friendships(user_id,friend_id,status) VALUES (?,?,?)").run(user.id, target, "pending");
+      pushNotification(target, "friend", "Достук сунушу", user.username + " сени досдукка кошууну сурады", "friends");
+      return json(res, 201, { ok: true, status: "pending" });
+    }
+    if (req.method === "DELETE") {
+      const { targetId } = await readBody(req);
+      db.prepare("DELETE FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)").run(user.id, Number(targetId), Number(targetId), user.id);
+      return json(res, 200, { ok: true });
+    }
+  }
+
+  // ---------- чат ----------
+  if (pathname === "/api/chat") {
+    const peer = Number(new URL(req.url, "http://x").searchParams.get("with")) || null;
+    if (req.method === "GET" && peer) {
+      const msgs = db.prepare(`SELECT m.id, m.sender_id, m.receiver_id, m.text, m.created_at, m.read, u.username AS sender_name, p.avatar AS sender_avatar FROM messages m JOIN users u ON u.id=m.sender_id LEFT JOIN profiles p ON p.user_id=m.sender_id WHERE (m.sender_id=? AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=?) ORDER BY m.id ASC LIMIT 200`).all(user.id, peer, peer, user.id);
+      db.prepare("UPDATE messages SET read=1 WHERE receiver_id=? AND sender_id=? AND read=0").run(user.id, peer);
+      return json(res, 200, { messages: msgs });
+    }
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      const receiver = Number(body.to);
+      const text = String(body.text || "").slice(0, 500).trim();
+      const kind = body.kind === "invite" ? "invite" : "chat";
+      if (!Number.isInteger(receiver) || !text) return json(res, 400, { error: "Бош билдирүү" });
+      db.prepare("INSERT INTO messages(sender_id,receiver_id,text,kind,payload) VALUES (?,?,?,?,?)").run(user.id, receiver, text, kind, body.payload ? JSON.stringify(body.payload).slice(0, 500) : null);
+      pushNotification(receiver, kind === "invite" ? "invite" : "chat", kind === "invite" ? "Турнирге чакыруу!" : "Жаңы билдирүү", user.username + ": " + text.slice(0, 60), kind === "invite" ? "tournaments" : "friends");
+      return json(res, 201, { ok: true });
+    }
+  }
+
+  // ---------- уведомления (колокольчик) ----------
+  if (pathname === "/api/notifications") {
+    if (req.method === "GET") {
+      const notes = db.prepare("SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 50").all(user.id);
+      return json(res, 200, { notifications: notes, unread: unreadCount(user.id), requests: friendRequestsPending(user.id).length });
+    }
+    if (req.method === "POST") {
+      const body = await readBody(req);
+      if (body.all) db.prepare("UPDATE notifications SET read=1 WHERE user_id=?").run(user.id);
+      else if (Number.isInteger(Number(body.id))) db.prepare("UPDATE notifications SET read=1 WHERE id=? AND user_id=?").run(Number(body.id), user.id);
+      return json(res, 200, { ok: true, unread: unreadCount(user.id) });
+    }
+  }
+
+  // ---------- реальные игроки для друзей/рейтинга ----------
+  if (req.method === "GET" && pathname === "/api/players/top") {
+    const rows = db.prepare(`SELECT u.id,u.username,p.nickname,p.avatar,p.city,p.rating,p.wins FROM profiles p JOIN users u ON u.id=p.user_id WHERE u.banned=0 ORDER BY p.rating DESC LIMIT 50`).all();
+    return json(res, 200, { players: rows });
   }
 
   if (req.method === "POST" && pathname === "/api/results") {

@@ -53,6 +53,37 @@ button:focus-visible{outline:3px solid var(--gold)}
 #lb .row{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;background:#2f2b3a;border-radius:8px;margin-bottom:4px}
 #lb .row.me{border:1px solid var(--gold)}
 .hide{display:none}
+
+/* ===== Кнопка выстрела: видна только на телефонах ===== */
+#fire{display:none}
+
+/* ===== Мобильный режим (класс .touch ставится только на сенсорных устройствах) ===== */
+body.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.touch #fire{display:flex;position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:88px;height:88px;margin:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:34px;background:rgba(217,48,44,.88);border:3px solid var(--gold);z-index:6;pointer-events:auto;touch-action:none}
+body.touch #fire.on{background:var(--gold);transform:scale(.93)}
+body.touch .box{top:4px;padding:3px 8px;font-size:11px;line-height:1.25;border-radius:8px}
+body.touch #l{left:4px}
+body.touch #r{right:4px}
+body.touch .big{font-size:17px}
+body.touch #hp{font-size:15px!important}
+body.touch #quit{top:4px;min-height:26px;padding:0 10px;font-size:12px}
+body.touch .game-menu-link{display:none}
+body.touch #pw{bottom:auto;top:36px;width:min(200px,40vw);margin-left:calc(min(200px,40vw)/-2);height:8px}
+body.touch #hint{bottom:auto;top:50px;font-size:11px;padding:0 90px;opacity:.9}
+body.touch #toast{top:30%;font-size:24px}
+body.touch #cross{width:20px;height:20px;margin:-10px 0 0 -10px}
+body.touch #dock{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 130px)}
+body.touch #dock>button{position:static!important;margin:0!important;min-height:0;padding:6px 9px!important;font-size:12px!important;line-height:1.2;border-radius:8px!important;max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:auto}
+
+/* низкие экраны (телефон в альбомной ориентации): компактные меню */
+@media (max-height:520px){
+  .ov{padding:8px}
+  .card{padding:12px 16px}
+  .card h1{font-size:24px}
+  .card p{font-size:13px;margin:4px 0}
+  .card button{padding:8px 18px;font-size:16px}
+  .th{padding:14px 4px 6px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -69,14 +100,17 @@ button:focus-visible{outline:3px solid var(--gold)}
   <button id="thb">Фон</button>
   <button id="shopBtn" style="position:fixed;bottom:124px;right:14px;z-index:5;pointer-events:auto;font:14px Georgia,serif;padding:8px 13px;border:1px solid rgba(242,183,5,.65);border-radius:10px;background:rgba(24,22,30,.88);color:#fff">🛒 Магазин <span id="coinHud">0</span></button>
   <button id="tourBtn">🏆 Турнир</button>
+  <button id="fire" aria-label="Выстрел">🏹</button>
 </div>
 <div class="ov" id="menu"><div class="card">
   <h1>Жаачы</h1>
   <p>Жаа атуу — древнее состязание кочевников. Зажми и отпусти: чем дольше тянешь тетиву, тем сильнее выстрел. Три промаха — конец.</p>
-  <p>Баланс: <b id="menuBal">0</b> тыйын · Рекорд: <b id="menuBest">0</b></p>
+  <p>Баланс: <b id="menuBal">0</b> тыйын · Рекорд: <b id="menuBest">0</b> · Всего очков: <b id="menuTotal">0</b></p>
   <p>Выбери место стрельбы (можно смотреть любые, играть — на купленные):</p>
   <div class="themes" id="tl"></div>
   <button class="sm" id="auto">Смена фона по ходу игры: выкл</button><br>
+  <button class="sm" id="musicBtn">🎵 Музыка: вкл</button><br>
+  <button class="sm" id="skinBtn">🎯 Скин: меняется в магазине</button><br>
   <button id="go">Начать стрельбу</button>
   <a class="game-back" href="index.html">← В приложение</a>
 </div></div>
@@ -119,14 +153,119 @@ if (!window.jaaWebGLReady) {
 <script>
 if (window.jaaWebGLReady) {
 const $=id=>document.getElementById(id);
+
+// ---------- мобильный режим: только для сенсорных экранов ----------
+const TOUCH=matchMedia('(pointer: coarse)').matches||'ontouchstart' in window||navigator.maxTouchPoints>0;
+if(TOUCH){
+  document.body.classList.add('touch');
+  const dock=document.createElement('div');dock.id='dock';
+  [$('shopBtn'),$('tourBtn'),$('thb')].forEach(b=>dock.appendChild(b));
+  $('hud').appendChild(dock);
+  $('hint').textContent='Води пальцем — прицел · держи 🏹 — тетива, отпусти — выстрел';
+  addEventListener('contextmenu',e=>e.preventDefault());
+
+  // ---------- ландшафт на телефоне: попытка экранного поворота + подсказка ----------
+  const landscapeOverlay=document.createElement('div');
+  landscapeOverlay.id='rotateHint';
+  landscapeOverlay.innerHTML='<div class="rh-inner"><div class="rh-phone">📱➡️🔄</div><b>Телефонду туурасына айлант</b><p>Оюн ландшафт режиминде ойнолот — экранды жантайтып коё берсең башталат.</p><button class="rh-skip" id="rhSkip">Ошентсе да ойноем</button></div>';
+  document.body.appendChild(landscapeOverlay);
+  const rhStyle=document.createElement('style');rhStyle.textContent=`
+    #rotateHint{display:none;position:fixed;inset:0;z-index:40;background:linear-gradient(180deg,#141226,#221c3a);align-items:center;justify-content:center;text-align:center;color:#fffaf0;font-family:Georgia,serif;padding:24px}
+    #rotateHint.show{display:flex}
+    .rh-phone{font-size:52px;margin-bottom:10px;animation:rhspin 2.4s ease-in-out infinite}
+    @keyframes rhspin{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+    .rh-inner b{font-size:20px;color:#f2b705;display:block;margin-bottom:8px}
+    .rh-inner p{font-size:14px;opacity:.85;line-height:1.45}
+    .rh-skip{margin-top:14px;font-size:13px;padding:8px 16px;background:#3b3a46;border:1px solid rgba(242,183,5,.5);border-radius:9px}
+    @media (orientation: landscape){#rotateHint{display:none!important}}`;
+  document.head.appendChild(rhStyle);
+  let rhSkipped=false;
+  document.getElementById('rhSkip').onclick=()=>{rhSkipped=true;landscapeOverlay.classList.remove('show')};
+  const checkOrientation=()=>{
+    const portrait=innerHeight>innerWidth;
+    landscapeOverlay.classList.toggle('show',portrait&&!rhSkipped);
+  };
+  addEventListener('resize',checkOrientation);addEventListener('orientationchange',checkOrientation);
+  checkOrientation();
+  // если браузер разрешает — пробуем залочить ландшафт при старте игры
+  const tryLock=()=>{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').then(()=>{rhSkipped=true;checkOrientation()}).catch(()=>{}) };
+  document.getElementById('go').addEventListener('click',()=>{tryLock();checkOrientation()},{once:true});
+  document.addEventListener('fullscreenchange',()=>{ if(document.fullscreenElement) tryLock() });
+  // блокируем зум двойным тапом
+  let lastTouch=0;
+  addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<320){e.preventDefault()}lastTouch=n},{passive:false});
+}
+// на любом устройстве с сенсором при старте игры предлагаем фуллскрин → с ним обычно лочится ландшафт
+if(TOUCH){
+  const goFs=()=>{ try{ if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}) }catch(e){} };
+  document.getElementById('go').addEventListener('click',goFs,{once:true});
+  document.getElementById('tourStart')?.addEventListener('click',goFs,{once:true});
+}
+
 let best=0;try{best=+localStorage.getItem('zhaachy_best')||0}catch(e){}
 
 // ---------- sound ----------
 let AC;
 function snd(f,d,type,v,f2){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(t+d)}catch(e){}}
 
+// ---------- музыка: эпос «Манас» (сгенерированная мелодия на WebAudio) ----------
+// Пентатоника в духе кыргызских мотивов, играется на «комузе» (плucked синтез).
+let musicOn=false,musicTimer=null,musicNodes=null;
+try{musicOn=localStorage.getItem('jaa-music')==='1'}catch(e){}
+const MANAS_SCALE=[0,2,4,7,9,12,14,16]; // мажорная пентатоника +2 октавы
+const MELODY=[ // [полутон от базы, доля (в четвертях)] — мотив в духе эпоса
+ [0,.5],[4,.5],[7,1],[9,.5],[7,.5],[4,1],[0,.5],[2,.5],[4,1],[7,1.5],
+ [9,.5],[12,1],[9,.5],[7,.5],[4,1],[2,.5],[0,1.5],[null,.5],
+ [7,.5],[9,.5],[12,1],[14,1],[12,.5],[9,.5],[7,1],[4,.5],[7,.5],[9,1.5],[7,.5],[4,1],[0,2]
+];
+function pluck(freq,when,dur,vol){
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+    o.type='triangle';o.frequency.value=freq;
+    f.type='lowpass';f.frequency.setValueAtTime(2400,when);f.frequency.exponentialRampToValueAtTime(500,when+dur);
+    g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(vol,when+.015);g.gain.exponentialRampToValueAtTime(.001,when+dur);
+    o.connect(f);f.connect(g);g.connect(musicGain||AC.destination);o.start(when);o.stop(when+dur+.05);
+  }catch(e){}
+}
+let musicGain=null;
+function playManasLoop(){
+  if(!musicOn)return;
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  musicGain=AC.createGain();musicGain.gain.value=.16;musicGain.connect(AC.destination);
+  const base=220; // A3
+  let t=AC.currentTime+.3;
+  const beat=.42; // темп
+  function schedule(){
+    if(!musicOn)return;
+    MELODY.forEach(([semi,len])=>{
+      if(semi!==null){
+        const freq=base*Math.pow(2,semi/12);
+        pluck(freq,t,Math.max(.25,len*beat*.9),.5);
+        // квинта снизу — бурдон как у комуза
+        pluck(freq/2,t,len*beat,.25);
+      }
+      t+=len*beat;
+    });
+    // лёгкий «домбровый» удар в конце фразы
+    pluck(base/2,t,beat*2,.35);t+=beat*2;
+    musicTimer=setTimeout(schedule,Math.max(0,(t-AC.currentTime-.1)*1000));
+  }
+  schedule();
+}
+function stopMusic(){musicOn=false;clearTimeout(musicTimer);try{if(musicGain)musicGain.gain.linearRampToValueAtTime(0,AC.currentTime+.3)}catch(e){}musicGain=null}
+function toggleMusic(){
+  musicOn=!musicOn;
+  try{localStorage.setItem('jaa-music',musicOn?'1':'0')}catch(e){}
+  if(musicOn){AC=null;playManasLoop();toast('Музыка: вкл 🎵')}else{stopMusic();toast('Музыка: выкл')}
+  const btn=document.getElementById('musicBtn');if(btn)btn.textContent=musicOn?'🎵 Музыка: вкл':'🎵 Музыка: выкл';
+}
+// авто-старт музыки после первого касания (требование браузеров)
+const musicStarter=()=>{if(musicOn){AC=null;playManasLoop()}removeEventListener('pointerdown',musicStarter)};
+addEventListener('pointerdown',musicStarter);
+
 // ---------- themes ----------
-// price: цена в тыйынах (нет price = бесплатно); ach:{wins|games} — открытие за достижение
+// price: цена в тыйынах (нет price = бесплатно); ach:{score} — открытие за ОБЩИЕ очки (копятся за все игры)
 const TH=[
 {n:'Джайлоо',top:0x2f78c4,bot:0xcfe3ef,sd:[-.47,.47,-.75],sc:[1,.85,.55],sl:0xfff0cc,si:1,hs:0xdcecff,hg:0x4f7d3c,hi:.85,
  g:{b:'#5d9a44',h:[85,30],s:[40,25],l:[28,22],f:['#f6e05e','#fff','#c87bd6','#ef6a5a']},bl:[.24,.07,.5,.3,.17],
@@ -157,19 +296,31 @@ const SK={
   {n:'Традиционный',bowColor:0x8a4b1f,grip:0x3a2412,string:0xffffff},
   {n:'Күмүш жаа',bowColor:0xb8c4d6,grip:0x2c3a4a,string:0xe8f4ff,price:250},
   {n:'Алтын жаа',bowColor:0xd9a521,grip:0x5a3a10,string:0xfff2c0,price:600},
-  {n:'Кара жаа',bowColor:0x24242e,grip:0x0c0c12,string:0x8a8aff,price:400}
+  {n:'Кара жаа',bowColor:0x24242e,grip:0x0c0c12,string:0x8a8aff,price:400},
+  {n:'Манастын жаасы',bowColor:0x8b1a1a,grip:0x3d1f0f,string:0xffe9b0,price:800,desc:'Эпос эпосунун руху — кызыл жаа алтын менен'},
+  {n:'Тулпар жаа',bowColor:0x4a3a2a,grip:0x2a1f14,string:0xc8b088,price:450,desc:'Чыныгы ат жабдыгынын өңү'},
+  {n:'Жалгыз ай жаа',bowColor:0x2c3e6e,grip:0x141c30,string:0xd0e0ff,price:550,desc:'Түнкү асман түсүндөгү жаа'},
+  {n:'Жашыл тоо жаа',bowColor:0x3a7d44,grip:0x1f4025,string:0xd0ffd0,price:380,desc:'Джайлоонун жашылы — чөптүн жааны'}
  ],
  arrow:[
   {n:'Классические',shaft:0xe8d9b0,head:0x444444,fletch:0xd9302c},
   {n:'Алтын жебе',shaft:0xe8c860,head:0xffd700,fletch:0xffffff,price:120},
   {n:'Аяз жебе',shaft:0xcfe3f5,head:0x9cc9e4,fletch:0x2d84d0,price:180},
-  {n:'От жебе',shaft:0xffb36b,head:0xff6a2a,fletch:0xffe46a,price:350,glow:true}
+  {n:'От жебе',shaft:0xffb36b,head:0xff6a2a,fletch:0xffe46a,price:350,glow:true},
+  {n:'Манас жебе',shaft:0xd9302c,head:0xffe46a,fletch:0xffffff,price:500,glow:true,desc:'Эпостун кызыл-алтын жебеси'},
+  {n:'Кумар жебе',shaft:0xb0e0d0,head:0x2fa88a,fletch:0xffffff,price:220,desc:'Жер-судын түсү — салкын жебе'},
+  {n:'Түнкү жебе',shaft:0x3a3a5a,head:0x9db8ff,fletch:0x1b2b55,price:300,desc:'Түндүн жебеси — көрүнбөйт'},
+  {n:'Тулпар жебе',shaft:0xc8a878,head:0x6a4a2a,fletch:0xffd700,price:280,desc:'Ат жабдыгынын түсүндө'}
  ],
  target:[
   {n:'Классика',rings:[0xffffff,0xd9302c,0xffffff,0xd9302c,0xf2b705]},
   {n:'Кыргыз орнамент',rings:[0xf3eee2,0x0f7a3d,0xf3eee2,0xd9302c,0xf2b705],price:200},
   {n:'Тулпар',rings:[0x2c2c3a,0x8a2be2,0x2c2c3a,0x00d4ff,0xffd700],price:300},
-  {n:'Жалгыз ай',rings:[0x1b2b55,0x9db8ff,0x1b2b55,0xf4f1e0,0xffe46a],price:250}
+  {n:'Жалгыз ай',rings:[0x1b2b55,0x9db8ff,0x1b2b55,0xf4f1e0,0xffe46a],price:250},
+  {n:'Манас кызыл',rings:[0xffe9b0,0x8b1a1a,0xffe9b0,0x8b1a1a,0xffd700],price:400,desc:'Эпостун туусунун түстөрү'},
+  {n:'Жер-Суу',rings:[0xf0e8d8,0x2fa88a,0xffffff,0x2f7fb5,0xf2b705],price:260,desc:'Табияттын түстөрү'},
+  {n:'Асман көк',rings:[0xffffff,0x2d84d0,0xffffff,0x2d84d0,0xffd700],price:230,desc:'Көктөңгө түстөрү'},
+  {n:'Түнкү мишень',rings:[0x1b2b55,0x03071a,0x9db8ff,0x03071a,0xffe46a],price:320,desc:'Түндүн түстөрү — жылдыздар менен'}
  ]
 };
 let sel={bow:0,arrow:0,target:0};
@@ -206,10 +357,11 @@ function loadApp(){
       wins:Number(s.wins)||0,
       games:Number(s.games)||0,
       bestScore:Number(s.bestScore)||0,
+      totalScore:Number(s.totalScore)||0,
       owned:(Array.isArray(s.ownedThemes)?s.ownedThemes:(Array.isArray(t.owned)?t.owned:[0])).map(Number),
       sel:Number(s.selectedTheme!=null?s.selectedTheme:(t.selectedTheme!=null?t.selectedTheme:0))
     };
-  }catch(e){return {coins:0,wins:0,games:0,bestScore:0,owned:[0],sel:0}}
+  }catch(e){return {coins:0,wins:0,games:0,bestScore:0,totalScore:0,owned:[0],sel:0}}
 }
 function saveApp(){
   try{localStorage.setItem('jaa-oyunu-state',JSON.stringify({...APP}))}catch(e){}
@@ -217,11 +369,13 @@ function saveApp(){
 }
 const APP=loadApp();
 if(!APP.owned.includes(0))APP.owned.unshift(0);
+// открыть фоны, для которых уже накоплено достаточно общих очков (в т.ч. из прошлых сессий)
+TH.forEach((t,i)=>{if(t.ach&&t.ach.score&&!APP.owned.includes(i)&&APP.totalScore>=t.ach.score)APP.owned.push(i)});
 
 function buyTheme(i){
   const t=TH[i];
   if(!t||APP.owned.includes(i))return false;
-  if(t.ach){toast('Этот фон открывается за очки: набери '+t.ach.score+' очков за одну игру');snd(140,.2,'sawtooth',.1);return false}
+  if(t.ach){toast('Этот фон открывается за общие очки: накопи всего '+t.ach.score+' очков (сейчас '+APP.totalScore+')');snd(140,.2,'sawtooth',.1);return false}
   if(APP.coins<(t.price||0)){toast('Не хватает тыйынов: нужно '+t.price);snd(140,.2,'sawtooth',.1);return false}
   APP.coins-=t.price;APP.owned.push(i);APP.sel=i;saveApp();
   renderShop();buildThemeList();updateBal();
@@ -232,10 +386,11 @@ function rewardRound(){
   const coins=Math.max(0,Math.round(score/4));
   APP.coins+=coins;APP.games++;if(hits>0)APP.wins++;
   APP.bestScore=Math.max(APP.bestScore,score);
+  APP.totalScore+=score;
   const newly=[];
   TH.forEach((t,i)=>{
     if(APP.owned.includes(i)||!t.ach)return;
-    if(t.ach.score&&score>=t.ach.score){APP.owned.push(i);newly.push(i)}
+    if(t.ach.score&&APP.totalScore>=t.ach.score){APP.owned.push(i);newly.push(i)}
   });
   saveApp();updateBal();
   return {coins,newly};
@@ -244,11 +399,13 @@ function updateBal(){
   $('coinHud').textContent='◉ '+APP.coins;
   $('menuBal').textContent=APP.coins;
   $('menuBest').textContent=best;
+  $('menuTotal').textContent=APP.totalScore;
+  if($('skinBtn'))buildSkinButtons();
 }
 
 // ---------- scene ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.5:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.insertBefore(renderer.domElement,document.body.firstChild);
 const scene=new THREE.Scene();
@@ -262,7 +419,7 @@ const camera=new THREE.PerspectiveCamera(60,1,.1,900);
 camera.rotation.order='YXZ';camera.position.set(0,1.6,0);scene.add(camera);
 const hemi=new THREE.HemisphereLight(0xdcecff,0x4f7d3c,.85);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0cc,1);sun.target.position.set(0,0,-30);scene.add(sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=1;sc_.far=300;sun.shadow.bias=-.0005;
+sun.castShadow=true;sun.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=1;sc_.far=300;sun.shadow.bias=-.0005;
 
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 let th,themeI=0,world=null,fx=null,auto=false,previewI=null;
@@ -411,6 +568,7 @@ let state='menu',score=0,hits=0,lives=3,T=0,mode='free',tourArrowIdx=0,tourScore
 let dist=22,R=1.1,spd=.6,amp=0,wind=0,baseY=2.4;
 let aimYaw=0,aimPitch=.05,yaw=0,pitch=.05;
 let drawing=false,drawT=0,pw=0,arrows=[];
+let baseFov=60; // на десктопе всегда 60; на телефоне в портрете шире
 
 function setLevel(){
   dist=Math.min(22+hits*6,90);R=Math.max(.35,1.1-hits*.07);
@@ -437,7 +595,7 @@ function start(){
   mode='free';
 }
 function end(){
-  state='over';drawing=false;
+  state='over';drawing=false;stopFireUI();
   const nb=score>best;if(nb){best=score;try{localStorage.setItem('zhaachy_best',best)}catch(e){}}
   const rw=rewardRound();
   let extra='';
@@ -485,7 +643,7 @@ function renderShop(){
   TH.forEach((t,i)=>{
     if(!t.ach)return;
     const owned=APP.owned.includes(i);
-    const prog='Рекорд: '+Math.min(APP.bestScore,t.ach.score)+' / '+t.ach.score+' очков';
+    const prog='Всего очков: '+Math.min(APP.totalScore,t.ach.score)+' / '+t.ach.score;
     const d=document.createElement('div');
     d.className='item'+(owned?' done':'');
     d.innerHTML='<span>'+(owned?'✓ ':'🏆 ')+t.n+'</span><span>'+prog+'</span>';
@@ -543,12 +701,12 @@ function tourShotUsed(){
   else{$('lv').textContent='Выстрел '+(tourArrowIdx+1)+'/'+TOUR.arrows}
 }
 function endTour(){
-  state='over';drawing=false;
+  state='over';drawing=false;stopFireUI();
   const bot=botScore();
   const win=score>bot;
   const place=win?1:(score>=bot*.8?2:3);
   const prize=TOUR.prizes[place]||0;
-  APP.coins+=prize;APP.games++;if(win)APP.wins++;APP.bestScore=Math.max(APP.bestScore,score);
+  APP.coins+=prize;APP.games++;if(win)APP.wins++;APP.bestScore=Math.max(APP.bestScore,score);APP.totalScore+=score;
   if(score>tourBest){tourBest=score;try{localStorage.setItem('zhaachy_tour_best',tourBest)}catch(e){}}
   saveApp();updateBal();
   $('fin').innerHTML='Турнир окончен!<br>Ты: <b>'+score+'</b> · Соперник '+TOUR.botName+': <b>'+bot+'</b><br>'+
@@ -557,10 +715,12 @@ function endTour(){
   setTimeout(()=>$('over').classList.remove('hide'),900);
 }
 function renderLeaderboard(){
+  let myName='JaaPlayer';
+  try{const s=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}');if(s.nickname)myName=s.nickname}catch(e){}
   const bots=[['NurKamil',17870],['ArzatkcG',16420],['Beka_007',15300],['Islam1337',11870],['Itenko',10650]];
-  const me=['JaaPlayer',Math.max(APP.bestScore*20+APP.wins*30,0)];
+  const me=[myName,Math.max(APP.bestScore*20+APP.wins*30,0)];
   const all=[...bots,me].sort((a,b)=>b[1]-a[1]);
-  return all.map(([n,s],i)=>'<div class="row'+(n==='JaaPlayer'?' me':'')+'"><span>'+(i+1)+'. '+n+'</span><span>'+(n==='JaaPlayer'?'★ ':'')+s.toLocaleString('ru')+'</span></div>').join('');
+  return all.map(([n,s],i)=>'<div class="row'+(n===myName?' me':'')+'"><span>'+(i+1)+'. '+n+'</span><span>'+(n===myName?'★ ':'')+s.toLocaleString('ru')+'</span></div>').join('');
 }
 function renderTour(){
   $('tourBody').innerHTML=`
@@ -574,6 +734,18 @@ function renderTour(){
 }
 $('tourBtn').onclick=()=>{renderTour();$('tourOv').classList.remove('hide')};
 
+// ---------- быстрый выбор скина прямо в меню (как фон) ----------
+function buildSkinButtons(){
+  const b=$('skinBtn');
+  b.textContent='🎯 Лук: '+SK.bow[sel.bow].n;
+  b.onclick=()=>openSkinPicker('bow');
+}
+function openSkinPicker(startTab){
+  $('shopOv').classList.remove('hide');
+  document.querySelectorAll('#skinTabs button').forEach(bb=>bb.classList.toggle('on',bb.dataset.skin===startTab));
+  skinTab=startTab;renderSkins();
+}
+
 // ---------- theme list: любой фон можно посмотреть, играть — только на купленном ----------
 function buildThemeList(){
   const tl=$('tl');tl.innerHTML='';
@@ -582,25 +754,45 @@ function buildThemeList(){
     const b=document.createElement('button');
     b.className='th'+(i===themeI?' on':'');
     b.style.background='linear-gradient(180deg,'+css(t.top)+','+css(t.bot)+')';
-    const tag=owned?'✓ твой':(t.ach?'🏆 '+t.ach.score+' очков':t.price+' ◉');
+    const tag=owned?'✓ твой':(t.ach?'🏆 всего '+t.ach.score+' очков':t.price+' ◉');
     b.innerHTML=t.n+'<span class="tag">'+tag+'</span>';
     b.onclick=()=>{
       setTheme(i);previewI=i;
       document.querySelectorAll('.th').forEach((bb,k)=>bb.classList.toggle('on',k===i));
-      $('go').textContent=owned?'Начать стрельбу':(t.ach?'Набери '+t.ach.score+' очков в игре':'Купить и играть ('+t.price+' ◉)');
+      $('go').textContent=owned?'Начать стрельбу':(t.ach?'Накопи всего '+t.ach.score+' очков':'Купить и играть ('+t.price+' ◉)');
     };
     tl.appendChild(b);
   });
 }
 
 // ---------- input ----------
+// Мышь (ноутбук): прицел = позиция курсора, зажать/отпустить = выстрел (как раньше).
+// Касание (телефон): прицел = водить пальцем по экрану, выстрел = отдельная кнопка 🏹.
 function aimFrom(e){
   const mx=e.clientX/innerWidth,my=e.clientY/innerHeight;
   aimYaw=-(mx-.5)*1.0;aimPitch=.06+(.5-my)*.5;
 }
-addEventListener('pointermove',aimFrom);
+let aimPtr=null,lastX=0,lastY=0,firePtr=null;
+const fireBtn=$('fire');
+function stopFireUI(){firePtr=null;fireBtn.classList.remove('on');pw=0;drawT=0}
+
+addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){
+    if(e.pointerId!==aimPtr)return;
+    const base=Math.max(innerWidth,innerHeight),k=camera.fov/baseFov; // при зуме прицел медленнее
+    aimYaw=Math.max(-.75,Math.min(.75,aimYaw-(e.clientX-lastX)/base*2.4*k));
+    aimPitch=Math.max(-.2,Math.min(.55,aimPitch-(e.clientY-lastY)/base*1.6*k));
+    lastX=e.clientX;lastY=e.clientY;
+    return;
+  }
+  aimFrom(e);
+});
 addEventListener('pointerdown',e=>{
   if(e.target.closest('button,a'))return;
+  if(e.pointerType==='touch'){
+    if(aimPtr===null){aimPtr=e.pointerId;lastX=e.clientX;lastY=e.clientY}
+    return; // касание экрана только целится, не стреляет
+  }
   aimFrom(e);if(state!=='play')return;
   drawing=true;drawT=0;snd(160,.2,'sine',.05,260);
 });
@@ -609,16 +801,52 @@ function release(){
   if(state==='play'&&pw>.15)shoot(pw);
   pw=0;drawT=0;
 }
-addEventListener('pointerup',release);
-addEventListener('pointercancel',()=>{drawing=false;pw=0});
+addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch'){
+    if(e.pointerId===aimPtr)aimPtr=null;
+    if(e.pointerId===firePtr){
+      const r=fireBtn.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+      if(Math.hypot(dx,dy)>150){drawing=false;toast('Выстрел отменён')} // увёл палец далеко — отмена
+      else release();
+      stopFireUI();
+    }
+    return;
+  }
+  release();
+});
+addEventListener('pointercancel',e=>{
+  if(e.pointerType==='touch'){
+    if(e.pointerId===aimPtr)aimPtr=null;
+    if(e.pointerId===firePtr){drawing=false;stopFireUI()}
+    return;
+  }
+  drawing=false;pw=0;
+});
+fireBtn.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(state!=='play'||firePtr!==null)return;
+  firePtr=e.pointerId;
+  try{fireBtn.setPointerCapture(e.pointerId)}catch(_){}
+  fireBtn.classList.add('on');
+  drawing=true;drawT=0;snd(160,.2,'sine',.05,260);
+});
 $('go').onclick=start;$('again').onclick=start;
 $('shopBtn').onclick=openShop;$('shopClose').onclick=()=>$('shopOv').classList.add('hide');
 function nextOwnedTheme(){let i=(themeI+1)%TH.length;while(!APP.owned.includes(i))i=(i+1)%TH.length;setTheme(i)}
 $('thb').onclick=nextOwnedTheme;
 $('auto').onclick=()=>{auto=!auto;$('auto').textContent='Смена фона по ходу игры: '+(auto?'вкл':'выкл')};
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){
+  renderer.setSize(innerWidth,innerHeight);
+  const a=innerWidth/innerHeight;camera.aspect=a;
+  // телефон в портрете: расширяем вертикальный угол, чтобы в кадр влезало больше сцены
+  baseFov=(TOUCH&&a<1)?Math.min(82,Math.max(60,2*Math.atan(Math.tan(34*Math.PI/180)/a)*180/Math.PI)):60;
+  camera.fov=baseFov;camera.updateProjectionMatrix();
+}
 addEventListener('resize',resize);resize();
-setTheme(APP.owned.includes(APP.sel)?APP.sel:0);setLevel();hud();updateBal();buildThemeList();
+setTheme(APP.owned.includes(APP.sel)?APP.sel:0);setLevel();hud();updateBal();buildThemeList();buildSkinButtons();
+// кнопка музыки
+$('musicBtn').textContent=musicOn?'🎵 Музыка: вкл':'🎵 Музыка: выкл';
+$('musicBtn').onclick=toggleMusic;
 
 // ---------- loop ----------
 let last=performance.now();
@@ -629,7 +857,7 @@ function loop(now){
   const tire=drawing?Math.max(0,drawT-1.3)*.004:0;
   yaw+=(aimYaw-yaw)*Math.min(1,dt*12);pitch+=(aimPitch-pitch)*Math.min(1,dt*12);
   camera.rotation.set(pitch+Math.cos(T*23)*tire,yaw+Math.sin(T*31)*tire,0);
-  camera.fov=60-22*pw;camera.updateProjectionMatrix();
+  camera.fov=baseFov-22*pw*(baseFov/60);camera.updateProjectionMatrix();
   $('pwf').style.width=(pw*100)+'%';
   const p=sGeo.attributes.position,pull=pw*.28;
   p.setXYZ(0,0,.32,0);p.setXYZ(1,0,0,pull);p.setXYZ(2,0,-.32,0);p.needsUpdate=true;
