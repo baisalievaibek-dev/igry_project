@@ -33,6 +33,8 @@ db.exec(`
     seen_notifications INTEGER NOT NULL DEFAULT 0,
     sound_enabled INTEGER NOT NULL DEFAULT 0,
     notifications_enabled INTEGER NOT NULL DEFAULT 1,
+    owned_themes TEXT NOT NULL DEFAULT '[0]',
+    selected_theme INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   );
@@ -82,6 +84,11 @@ db.exec(`
 
 const sessions = new Map();
 const staticTypes = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
+
+for (const [name, definition] of [["owned_themes", "TEXT NOT NULL DEFAULT '[0]'"], ["selected_theme", "INTEGER NOT NULL DEFAULT 0"]]) {
+  const exists = db.prepare("PRAGMA table_info(profiles)").all().some(column => column.name === name);
+  if (!exists) db.exec(`ALTER TABLE profiles ADD COLUMN ${name} ${definition}`);
+}
 
 for (const [name, definition] of [["role", "TEXT NOT NULL DEFAULT 'user'"], ["banned", "INTEGER NOT NULL DEFAULT 0"]]) {
   const exists = db.prepare("PRAGMA table_info(users)").all().some(column => column.name === name);
@@ -137,7 +144,7 @@ if (adminUsername && adminPassword) {
   if (!existing) {
     const saltHash = hashPassword(adminPassword);
     const created = db.prepare("INSERT INTO users(username, password_hash, password_salt, role) VALUES (?, ?, ?, 'admin')").run(adminUsername, saltHash.hash, saltHash.salt);
-    db.prepare("INSERT INTO profiles(user_id) VALUES (?)").run(Number(created.lastInsertRowid));
+    db.prepare("INSERT INTO profiles(user_id,wins,games,best_score,rating) VALUES (?,0,0,0,12450)").run(Number(created.lastInsertRowid));
   } else {
     const saltHash = hashPassword(adminPassword);
     db.prepare("UPDATE users SET role='admin', password_hash=?, password_salt=? WHERE id=?").run(saltHash.hash, saltHash.salt, existing.id);
@@ -155,11 +162,20 @@ function requireAdmin(req, res) {
 function profileFor(userId) {
   const row = db.prepare("SELECT * FROM profiles WHERE user_id = ?").get(userId);
   if (!row) return null;
+  let owned;
+  try { owned = JSON.parse(row.owned_themes || "[0]"); } catch { owned = [0]; }
+  if (!Array.isArray(owned) || !owned.includes(0)) owned = [0, ...(Array.isArray(owned) ? owned : [])];
+  if (row.wins >= 5 && !owned.includes(3)) owned.push(3);
+  if (row.games >= 10 && !owned.includes(4)) owned.push(4);
+  if (row.wins >= 25 && !owned.includes(5)) owned.push(5);
+  db.prepare("UPDATE profiles SET owned_themes=? WHERE user_id=?").run(JSON.stringify([...new Set(owned)]), userId);
+  const selectedTheme = owned.includes(Number(row.selected_theme)) ? Number(row.selected_theme) : 0;
   return {
     coins: row.coins, rating: row.rating, wins: row.wins, tournaments: row.tournaments,
     games: row.games, bestScore: row.best_score, giftClaimed: Boolean(row.gift_claimed),
     tournamentEntries: JSON.parse(row.tournament_entries || "[]"), seenNotifications: Boolean(row.seen_notifications),
-    soundEnabled: Boolean(row.sound_enabled), notificationsEnabled: Boolean(row.notifications_enabled)
+    soundEnabled: Boolean(row.sound_enabled), notificationsEnabled: Boolean(row.notifications_enabled),
+    ownedThemes: [...new Set(owned)], selectedTheme
   };
 }
 
@@ -171,7 +187,7 @@ async function handleApi(req, res, pathname) {
     if (exists) return json(res, 409, { error: "Мындай логин алынган" });
     const saltHash = hashPassword(password);
     const created = db.prepare("INSERT INTO users(username, password_hash, password_salt) VALUES (?, ?, ?)").run(username.trim(), saltHash.hash, saltHash.salt);
-    db.prepare("INSERT INTO profiles(user_id) VALUES (?)").run(Number(created.lastInsertRowid));
+    db.prepare("INSERT INTO profiles(user_id,wins,games,best_score,rating) VALUES (?,0,0,0,12450)").run(Number(created.lastInsertRowid));
     const token = crypto.randomBytes(32).toString("hex");
     sessions.set(token, Number(created.lastInsertRowid));
     return json(res, 201, { token, user: { id: Number(created.lastInsertRowid), username: username.trim() }, profile: profileFor(Number(created.lastInsertRowid)) });
@@ -329,6 +345,45 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "GET" && pathname === "/api/shop") {
     return json(res, 200, { shop: db.prepare("SELECT * FROM shop_items WHERE published=1 ORDER BY id DESC").all() });
+  }
+
+  if (pathname === "/api/themes") {
+    if (req.method === "GET") {
+      const profile = profileFor(user.id);
+      const themes = [
+        { id:0, name:"Джайлоо", price:0, source:"free" },
+        { id:1, name:"Закат Иссык-Куля", price:300, source:"shop" },
+        { id:2, name:"Снежная зима", price:500, source:"shop" },
+        { id:3, name:"Золотая осень", price:0, source:"achievement", requirement:"5 жеңиш" },
+        { id:4, name:"Звёздная ночь", price:0, source:"achievement", requirement:"10 оюн" },
+        { id:5, name:"Красные скалы", price:0, source:"achievement", requirement:"25 жеңиш" }
+      ].map(theme => ({ ...theme, owned: profile.ownedThemes.includes(theme.id) }));
+      return json(res, 200, { themes, selectedTheme: profile.selectedTheme, coins: profile.coins });
+    }
+  }
+
+  if (req.method === "POST" && pathname === "/api/themes/purchase") {
+    const body = await readBody(req);
+    const themeId = Number(body.themeId);
+    const prices = { 1:300, 2:500 };
+    if (!Object.prototype.hasOwnProperty.call(prices, themeId)) return json(res, 400, { error: "Бул фон адистик жетишкендик же толук параметр менен ачылат" });
+    const profileRow = db.prepare("SELECT * FROM profiles WHERE user_id=?").get(user.id);
+    let owned = JSON.parse(profileRow.owned_themes || "[0]");
+    if (owned.includes(themeId)) return json(res, 409, { error: "Бул фон буга чейин ачылган" });
+    const price = prices[themeId];
+    if (profileRow.coins < price) return json(res, 400, { error: "Тыйын жетишсиз" });
+    owned.push(themeId);
+    db.prepare("UPDATE profiles SET coins=coins-?, owned_themes=?, selected_theme=? WHERE user_id=?").run(price, JSON.stringify([...new Set(owned)]), themeId, user.id);
+    return json(res, 200, { profile: profileFor(user.id) });
+  }
+
+  if (req.method === "POST" && pathname === "/api/themes/select") {
+    const body = await readBody(req);
+    const themeId = Number(body.themeId);
+    const profile = profileFor(user.id);
+    if (!profile.ownedThemes.includes(themeId)) return json(res, 403, { error: "Бул фон ачыла элек" });
+    db.prepare("UPDATE profiles SET selected_theme=? WHERE user_id=?").run(themeId, user.id);
+    return json(res, 200, { profile: profileFor(user.id) });
   }
 
   return json(res, 404, { error: "API endpoint табылган жок" });

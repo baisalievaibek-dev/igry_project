@@ -13,7 +13,9 @@ const initialState = {
   tournamentEntries: [],
   seenNotifications: false,
   soundEnabled: false,
-  notificationsEnabled: true
+  notificationsEnabled: true,
+  ownedThemes: [0],
+  selectedTheme: 0
 };
 
 function loadState() {
@@ -58,7 +60,12 @@ const shopItems = [
   { id: "tulpar", name: "Тулпар скини", detail: "Улуттук өзгөчө жасалга", icon: "🐎", price: 500, category: "skins" },
   { id: "starter", name: "Баштапкы топтом", detail: "Жаа, жебе жана белек", icon: "🎁", price: 180, category: "packs" },
   { id: "coins-500", name: "500 тыйын", detail: "Оюндарың үчүн тыйын", icon: "🪙", price: 0, category: "currency", reward: 500 },
-  { id: "coins-1200", name: "1 200 тыйын", detail: "Пайдалуу тыйын топтому", icon: "💰", price: 0, category: "currency", reward: 1200 }
+  { id: "coins-1200", name: "1 200 тыйын", detail: "Пайдалуу тыйын топтому", icon: "💰", price: 0, category: "currency", reward: 1200 },
+  { id: "theme-sunset", name: "Закат Иссык-Куля", detail: "Кызгылт-көк күнүзү фону", icon: "🌅", price: 300, category: "skins", themeIndex: 1 },
+  { id: "theme-winter", name: "Снежная зима", detail: "Ак тоолуу кышкы фон", icon: "❄️", price: 500, category: "skins", themeIndex: 2 },
+  { id: "theme-achievement-autumn", name: "Золотая осень", detail: "5 жеңишке жеткенде ачылат", icon: "🍂", price: 0, category: "skins", themeIndex: 3, achievement: true },
+  { id: "theme-achievement-night", name: "Звёздная ночь", detail: "10 оюндан кийин ачылат", icon: "🌙", price: 0, category: "skins", themeIndex: 4, achievement: true },
+  { id: "theme-achievement-red", name: "Красные скалы", detail: "25 жеңишке жеткенде ачылат", icon: "🏔️", price: 0, category: "skins", themeIndex: 5, achievement: true }
 ];
 
 const icons = { home: "⌂", duel: "🏹", tournaments: "♜", shop: "◇", ranking: "♛", friends: "♡", profile: "♙" };
@@ -162,9 +169,14 @@ function rankingPage() {
 
 function shopPage() {
   const visible = shopTab === "all" ? shopItems : shopItems.filter(item => item.category === shopTab);
-  return `${heading("Магазин", "Жааңа көрк кош")}
+  return `${heading("Магазин", "Жаңа көрк кош")}
     ${tabs([["all", "Баары"], ["skins", "Скиндер"], ["packs", "Пакеттер"], ["currency", "Валюта"]], shopTab, "shop-tab")}
-    <div class="shop-grid">${visible.map(item => `<article class="shop-grid-card"><div class="item-art">${item.icon}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${item.reward ? "Белек" : `◉ ${item.price}`}</span><button class="small-button" data-action="buy" data-value="${item.id}">${item.reward ? "Алуу" : "Сатып алуу"}</button></div></article>`).join("")}</div>
+    <div class="shop-grid">${visible.map(item => {
+      const owned = item.themeIndex !== undefined && Array.isArray(state.ownedThemes) && state.ownedThemes.includes(item.themeIndex);
+      const label = item.themeIndex !== undefined ? (owned ? "Ачылган ✓" : item.achievement ? "Жетишкендик" : "Сатып алуу") : (item.reward ? "Алуу" : "Сатып алуу");
+      const price = item.themeIndex !== undefined ? (item.achievement ? "Жетишкендик" : `◉ ${item.price}`) : (item.reward ? "Белек" : `◉ ${item.price}`);
+      return `<article class="shop-grid-card"><div class="item-art">${item.icon}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${price}</span><button class="small-button ${owned ? "secondary" : ""}" data-action="buy" data-value="${item.id}" ${owned ? "disabled" : ""}>${label}</button></div></article>`;
+    }).join("")}</div>
     <p class="page-kicker" style="margin:12px 2px">Тыйын топтомдорун сатып алуу жакында ачылат.</p>`;
 }
 
@@ -421,21 +433,35 @@ function shootAt(x, y) {
   render("game");
 }
 
-function buyItem(id) {
+async function buyItem(id) {
   const item = shopItems.find(entry => entry.id === id);
   if (!item) return;
-  if (item.reward) {
-    showToast("Тыйын топтомдору азырынча жеткиликтүү эмес.");
-    return;
+  if (item.reward) { showToast("Тыйын топтомдору азырынча жеткиликтүү эмес."); return; }
+
+  if (item.themeIndex !== undefined) {
+    const owned = Array.isArray(state.ownedThemes) && state.ownedThemes.includes(item.themeIndex);
+    if (owned) { showToast(`${item.name} буга чейин ачылган.`); return; }
+    if (item.achievement) { showToast(`${item.detail}`); return; }
+    const token = localStorage.getItem("jaa-api-token") || "";
+    if (token) {
+      try {
+        const response = await fetch("/api/themes/purchase", { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body:JSON.stringify({ themeId:item.themeIndex }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Сатып алуу катасы");
+        Object.assign(state, data.profile); saveState();
+        try { localStorage.setItem("jaa-theme-state", JSON.stringify({ owned:state.ownedThemes, selectedTheme:data.profile.selectedTheme })); } catch {}
+        showToast(`${item.name} ачылды!`); render("shop"); return;
+      } catch (error) { showToast(error.message); return; }
+    }
   }
-  if (state.coins < item.price) {
-    showToast("Тыйын жетишсиз. Оюнда жеңишке жет же күндөлүк белекти ал!");
-    return;
-  }
+
+  if (state.coins < item.price) { showToast("Тыйын жетишсиз. Оюнда жеңишке жет же күндөлүк белекти ал!"); return; }
   state.coins -= item.price;
-  saveState();
-  showToast(`${item.name} сатып алынды!`);
-  render("shop");
+  if (item.themeIndex !== undefined) {
+    state.ownedThemes = Array.isArray(state.ownedThemes) ? [...new Set([...state.ownedThemes,item.themeIndex])] : [0,item.themeIndex];
+    try { localStorage.setItem("jaa-theme-state", JSON.stringify({ owned:state.ownedThemes, selectedTheme:item.themeIndex })); } catch {}
+  }
+  saveState(); showToast(`${item.name} сатып алынды!`); render("shop");
 }
 
 app.addEventListener("pointerdown", event => {
