@@ -167,17 +167,17 @@ function homePage() {
 
 function duelPage() {
   const modes = [
-    { id: "mountain", name: "Горное стрельбище", subtitle: "38 метров · 10 стрел", art: "mountain", tag: "Освой натяжение, ветер и дугу стрелы", bestKey: "zhaachy_mountain_best", style: "3D" },
-    { id: "duel", name: "Дуэль с ботом", subtitle: "Тактика · до 3 раундов", art: "users", tag: "Двигайся, уклоняйся и побеждай", bestKey: "zhaachy_duel_best", style: "3D" },
-    { id: "tulpar", name: "Тулпар", subtitle: "35 метров · 8 стрел", art: "horse", tag: "Проверь реакцию на резких виражах", bestKey: "zhaachy_tulpar_best", style: "3D" },
-    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Набери максимум за один короткий забег", bestKey: "zhaachy_range_best", style: "3D" },
-    { id: "zombie", name: "Натиск зомби", subtitle: "Бесконечные волны · выживание", art: "skull", tag: "Целься в слабые места и собирай бонусы", bestKey: "zhaachy_zombie_best", style: "3D" },
-    { id: "birds", name: "Лётный рубеж", subtitle: "3D-охота · 30 стрел", art: "target", tag: "Попадай по птицам в горах Тянь-Шаня", bestKey: "zhaachy_birds_best", style: "3D" }
+    { id: "mountain", name: "Горное стрельбище", subtitle: "38 метров · 10 стрел", art: "mountain", tag: "Освой натяжение, ветер и дугу стрелы", bestKey: "zhaachy_mountain_best", style: "2D" },
+    { id: "duel", name: "Дуэль с ботом", subtitle: "Тактика · меткость · бонусы", art: "users", tag: "Учитывай ветер, находи уязвимые места и побеждай", bestKey: "zhaachy_duel_best", style: "PRO · 2D" },
+    { id: "tulpar", name: "Тулпар", subtitle: "35 метров · 8 стрел", art: "horse", tag: "Проверь реакцию на резких виражах", bestKey: "zhaachy_tulpar_best", style: "2D" },
+    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Набери максимум за один короткий забег", bestKey: "zhaachy_range_best", style: "2D" },
+    { id: "zombie", name: "Натиск зомби", subtitle: "Бесконечные волны · выживание", art: "skull", tag: "Целься в слабые места и собирай бонусы", bestKey: "zhaachy_zombie_best", style: "CLAUDE · 2D" },
+    { id: "birds", name: "Лётный рубеж", subtitle: "Охота на птиц · аркадный режим", art: "target", tag: "Попадай по птицам в горах Тянь-Шаня", bestKey: "zhaachy_birds_best", style: "CLAUDE · 2D" }
   ];
   return `${heading("Испытания", "6 РЕЖИМОВ")}
-    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Единый 3D-мир Тянь-Шаня</b><p>Все испытания проходят в объёмной горной долине: стреляй по мишеням и птицам, сражайся с соперником или выживай среди волн зомби.</p></div></section>
+    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Аркада 2D в горах Тянь-Шаня</b><p>Все шесть режимов проходят в едином рисованном стиле: стреляй по мишеням и птицам, сражайся с соперником или выживай среди волн зомби.</p></div></section>
     <div class="section-heading"><h2>Испытания для тебя</h2><span class="eyebrow">${modes.length} РЕЖИМОВ</span></div>
-    <div class="game-list">${modes.map((mode, index) => { let best = 0; try { best = Number(localStorage.getItem(mode.bestKey)) || 0; } catch {} return `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">${mode.style} · ${String(index + 1).padStart(2, "0")}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span><span class="mode-record">${best ? `Твой рекорд · ${best.toLocaleString("ru-RU")}` : "Первый рекорд ещё впереди"}</span></div><button class="small-button gold-button" data-action="start-game" data-value="${mode.id}">Войти в 3D</button></article>`; }).join("")}</div>
+    <div class="game-list">${modes.map((mode, index) => { let best = 0; try { best = Number(localStorage.getItem(mode.bestKey)) || 0; } catch {} return `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">${mode.style} · ${String(index + 1).padStart(2, "0")}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span><span class="mode-record">${best ? `Твой рекорд · ${best.toLocaleString("ru-RU")}` : "Первый рекорд ещё впереди"}</span></div><button class="small-button gold-button" data-action="start-game" data-value="${mode.id}">Играть в 2D</button></article>`; }).join("")}</div>
     <p class="challenge-note">${icon("shield")} Личный рекорд сохраняется отдельно для каждого режима. Управление работает мышью, клавиатурой и касанием.</p>`;
 }
 
@@ -584,7 +584,7 @@ document.addEventListener("click", async event => {
     gameMode = value;
     render("duel");
   } else if (action === "start-2d") {
-    window.location.href = `birds.html?mode=${encodeURIComponent(value)}`;
+    window.location.href = value === "duel" ? `assets/${encodeURIComponent("Дуэль лучников Pro.html")}` : ["birds", "zombie"].includes(value) ? `assets/claude.html?mode=${value}` : `birds.html?mode=${encodeURIComponent(value)}`;
   } else if (action === "tournament-tab") {
     tournamentTab = value;
     render("tournaments");
@@ -631,7 +631,7 @@ document.addEventListener("click", async event => {
       render("tournament-detail");
     }
   } else if (action === "start-game") {
-    window.location.href = `game.html?mode=${encodeURIComponent(value || "mountain")}`;
+    window.location.href = value === "duel" ? `assets/${encodeURIComponent("Дуэль лучников Pro.html")}` : ["birds", "zombie"].includes(value) ? `assets/claude.html?mode=${value}` : `birds.html?mode=${encodeURIComponent(value || "mountain")}`;
   } else if (action === "back-to-games" || action === "back") {
     round = null;
     render(action === "back" ? "tournaments" : "duel");

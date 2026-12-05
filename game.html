@@ -8,15 +8,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--red:#bd7659;--gold:#e8c18c;--ink:#f7f0e5;--panel:rgba(12,23,37,.9);color-scheme:dark}
-html,body{margin:0;height:100%;overflow:hidden;background:#183047;font-family:"Manrope","Segoe UI",sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+:root{--red:#c84b3e;--gold:#ffb36b;--ink:#f6ead2;--panel:rgba(8,6,20,.88);color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060b;font-family:Georgia,"Times New Roman",serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-.box{position:absolute;top:10px;min-width:132px;background:linear-gradient(145deg,rgba(23,43,61,.94),var(--panel));padding:10px 15px;border:1px solid rgba(232,193,140,.44);border-left:3px solid var(--gold);border-radius:13px 4px 13px 4px;box-shadow:inset 0 0 0 1px rgba(255,235,207,.06),0 9px 28px rgba(4,12,21,.28);backdrop-filter:blur(12px);line-height:1.5;font-size:13px}
+.box{position:absolute;top:10px;min-width:132px;background:linear-gradient(145deg,rgba(27,18,36,.94),var(--panel));padding:10px 15px;border:1px solid rgba(255,179,107,.42);border-left:3px solid var(--gold);border-radius:4px 14px;box-shadow:inset 0 0 0 1px rgba(255,235,207,.04),0 9px 28px rgba(4,3,10,.42);backdrop-filter:blur(12px);line-height:1.5;font-size:13px}
 #l{left:10px}#r{right:10px;text-align:right;border-left:1px solid rgba(232,193,140,.44);border-right:3px solid var(--gold)}
-.big{font-family:"Unbounded",sans-serif;font-size:25px;font-weight:600;color:var(--gold)}
+.big{font-family:Georgia,"Times New Roman",serif;font-size:30px;font-weight:700;color:var(--gold)}
 #hp{font-size:12px!important;font-weight:800;letter-spacing:1px;color:var(--gold)!important}
-#clock{font-family:"Unbounded",sans-serif;font-size:20px;font-weight:700;color:var(--gold);text-shadow:0 0 18px rgba(232,193,140,.55)}
+#clock{font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;color:var(--gold);text-shadow:0 0 18px rgba(255,179,107,.55)}
 #duelStatus{width:190px;font-size:10px;line-height:1.35}
 #duelRounds{margin-bottom:8px;color:var(--gold);font-family:"Unbounded",sans-serif;font-size:10px}
 .duel-health{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:6px;margin-top:5px;text-align:left;font-size:9px}
@@ -24,7 +24,7 @@ canvas{display:block}
 .duel-health-fill{display:block;width:100%;height:100%;border-radius:8px;background:linear-gradient(90deg,#d45d4e,#f1a37d);transition:width .2s}
 #botHpFill{background:linear-gradient(90deg,#b28a48,#f1d38f)}
 .duel-health b{text-align:right;color:var(--ink);font-size:9px}
-#menuButton{position:absolute;top:12px;left:50%;pointer-events:auto;transform:translateX(-50%);white-space:nowrap;margin:0;padding:10px 15px;border-color:rgba(232,193,140,.4);background:rgba(12,23,37,.82);color:var(--ink);backdrop-filter:blur(12px);text-decoration:none}
+#menuButton{position:absolute;top:12px;left:50%;pointer-events:auto;transform:translateX(-50%);white-space:nowrap;margin:0;padding:10px 15px;border-color:rgba(255,179,107,.58);border-radius:30px;background:rgba(8,6,20,.84);color:var(--ink);backdrop-filter:blur(12px);text-decoration:none}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0006;transition:width .12s,height .12s,margin .12s,border-color .12s}
 #cross:before{content:"";position:absolute;left:50%;top:50%;width:34px;height:1px;margin-left:-17px;background:#fff9;box-shadow:0 0 2px #000}
 #cross:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--gold);border-radius:50%;box-shadow:0 0 8px var(--gold)}
@@ -35,24 +35,25 @@ canvas{display:block}
 #duelMove{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:42px;display:flex;gap:12px;pointer-events:auto}
 #duelMove button{display:grid;place-items:center;width:68px;height:68px;margin:0;padding:0;border:1px solid #f3d9ae88;border-radius:50%;background:linear-gradient(145deg,#263f52e8,#101e2be8);box-shadow:0 5px 18px #0008,inset 0 0 0 3px #ffffff0b;color:#f7e6c9;font-size:25px;touch-action:none}
 #duelMove button.active{border-color:var(--gold);background:linear-gradient(145deg,#e1b976,#a96c4c);color:#182330;box-shadow:0 0 20px #e8c18c77}
-#toast{position:absolute;left:0;right:0;top:22%;text-align:center;font-family:"Unbounded",sans-serif;font-size:24px;font-weight:600;color:var(--ink);text-shadow:0 2px 10px #07111c;opacity:0;transition:opacity .25s}
-.ov{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(51,81,100,.42),rgba(7,14,23,.78) 70%);padding:16px;box-sizing:border-box;backdrop-filter:blur(7px)}
-.card{position:relative;width:min(460px,100%);box-sizing:border-box;overflow:hidden;background:linear-gradient(145deg,rgba(23,43,61,.97),rgba(10,21,34,.97));border:1px solid rgba(232,193,140,.72);outline:1px solid rgba(232,193,140,.16);outline-offset:5px;border-radius:20px 6px 20px 6px;padding:30px 28px;text-align:center;box-shadow:0 24px 70px rgba(3,10,18,.48),inset 0 1px rgba(255,241,218,.08)}
-.card:before{position:absolute;top:-115px;left:50%;width:260px;height:190px;border-radius:50%;background:rgba(226,177,119,.14);filter:blur(48px);content:"";pointer-events:none}
+#toast{position:absolute;left:0;right:0;top:22%;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:700;color:var(--ink);text-shadow:0 2px 10px #08040c;opacity:0;transition:opacity .25s}
+.ov{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(113,50,72,.3),rgba(5,4,11,.88) 72%);padding:16px;box-sizing:border-box;backdrop-filter:blur(7px)}
+.card{position:relative;width:min(460px,100%);box-sizing:border-box;overflow:hidden;background:linear-gradient(155deg,rgba(30,18,37,.98),rgba(8,6,16,.98));border:1px solid rgba(255,179,107,.72);outline:1px solid rgba(255,179,107,.13);outline-offset:4px;border-radius:18px;padding:30px 28px;text-align:center;box-shadow:0 24px 70px rgba(3,2,9,.64),inset 0 1px rgba(255,241,218,.06)}
+.card:before{position:absolute;top:-115px;left:50%;width:260px;height:190px;border-radius:50%;background:rgba(255,113,76,.12);filter:blur(48px);content:"";pointer-events:none}
 .card>*{position:relative}
-.card-kicker{display:block;margin-bottom:12px;color:#c5d5d9;font-size:10px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase}
-.card h1{margin:0 0 9px;font-family:"Unbounded",sans-serif;font-size:26px;font-weight:600;color:var(--gold);letter-spacing:-.6px}
+.eyebrow,.card-kicker{display:block;margin-bottom:12px;color:#c5d5d9;font-size:10px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase}
+.card h1{margin:0 0 9px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,6vw,38px);font-weight:400;color:var(--gold);letter-spacing:.2px}
 .card p{margin:10px 0;color:#d4d7d4;font-size:13px;line-height:1.7}
-button{margin-top:12px;font-family:"Manrope","Segoe UI",sans-serif;font-size:13px;font-weight:800;padding:12px 24px;border:1px solid rgba(255,225,182,.42);border-radius:11px 3px 11px 3px;background:linear-gradient(110deg,#dfb77e,#ae765a);box-shadow:0 7px 20px rgba(0,0,0,.24);color:#1b2025;cursor:pointer}
+button{margin-top:12px;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:700;padding:13px 28px;border:1px solid rgba(255,210,154,.32);border-radius:40px;background:linear-gradient(110deg,#ffc47b,#f0875a);box-shadow:0 7px 22px rgba(0,0,0,.3);color:#281321;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold)}
-.game-back{display:inline-block;margin:10px 6px 0 0;padding:10px 18px;border:1px solid rgba(232,193,140,.46);border-radius:10px 3px 10px 3px;color:#f1ddbd;text-decoration:none;background:rgba(22,39,54,.78);font-size:12px;font-weight:800;transition:background .2s,border-color .2s,transform .2s}
+.game-back{display:inline-block;margin:10px 6px 0 0;padding:10px 18px;border:1px solid rgba(255,179,107,.46);border-radius:30px;color:#f6ead2;text-decoration:none;background:rgba(12,8,21,.82);font-size:13px;font-weight:700;transition:background .2s,border-color .2s,transform .2s}
+.secondary{display:inline-block;margin:6px;padding:12px 16px;border:1px solid rgba(255,179,107,.4);border-radius:10px 3px;background:#140e1c;color:#fff2d6;text-decoration:none;font-size:13px}
 .game-back:hover{border-color:var(--gold);background:rgba(52,70,83,.92);transform:translateY(-1px)}
 .mode-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 14px}
 .mode-fact{padding:9px 6px;border:1px solid rgba(232,193,140,.2);border-radius:10px 3px 10px 3px;background:rgba(224,238,238,.045)}
 .mode-fact b{display:block;color:var(--gold);font-family:"Unbounded",sans-serif;font-size:12px}
 .mode-fact span{display:block;margin-top:4px;color:#aab8bc;font-size:9px}
 .hide{display:none}
-@media(max-width:500px){.box{top:8px;min-width:0;padding:8px 10px;font-size:11px}.big{font-size:20px}#menuButton{top:96px;padding:8px 12px;font-size:11px}#clock{font-size:17px}.card{padding:25px 19px}.card h1{font-size:22px}.card p{font-size:12px}.mode-fact span{font-size:8px}#hint{font-size:11px}}
+@media(max-width:500px){.box{top:8px;min-width:0;padding:8px 10px;font-size:11px}.big{font-size:20px}#menuButton{top:calc(env(safe-area-inset-top,0px) + 8px);padding:7px 10px;font-size:12px}#clock{font-size:17px}.card{padding:25px 19px}.card h1{font-size:22px}.card p{font-size:12px}.mode-fact span{font-size:8px}#hint{font-size:11px}}
 @media(max-width:600px){#duelMove{left:max(12px,env(safe-area-inset-left));bottom:calc(env(safe-area-inset-bottom,0px) + 35px);gap:8px}#duelMove button{width:58px;height:58px;font-size:22px}#duelStatus{width:150px}.duel-health{grid-template-columns:24px 1fr 25px;gap:4px}}
 body.zombie-mode #cross{width:20px;height:20px;margin:-10px 0 0 -10px;border-color:#ffefb0;box-shadow:0 0 0 1px #180d0c,0 0 10px #ff5b32}
 body.zombie-mode #cross:before{width:30px;margin-left:-15px;background:#ffefb0}
@@ -71,21 +72,17 @@ body.zombie-mode #cross:after{background:#ff5637;box-shadow:0 0 9px #ff321c}
   body.zombie-mode #l,body.zombie-mode #r{min-width:0;padding:6px 8px}
   body.duel-mode #l,body.duel-mode #r{min-width:0;padding:6px 8px}
   body.duel-mode #hint,body.duel-mode #pw{display:none}
-  body.duel-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 90px)}
-  body.zombie-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 92px)}
   body.zombie-mode #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:300px;margin:auto}
 }
 @media(max-width:360px){
   #l{min-width:96px}
   #r{min-width:92px}
-  body.zombie-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 104px)}
 }
 @media(orientation:landscape) and (max-height:500px){
   .box{top:calc(env(safe-area-inset-top,0px) + 5px);padding:5px 8px;font-size:10px}
   #menuButton{top:calc(env(safe-area-inset-top,0px) + 6px);padding:6px 9px}
   #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);font-size:10px}
   #pw{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
-  body.zombie-mode #menuButton{top:calc(env(safe-area-inset-top,0px) + 58px)}
 }
 </style>
 </head>
@@ -95,7 +92,7 @@ body.zombie-mode #cross:after{background:#ff5637;box-shadow:0 0 9px #ff321c}
   <div class="box" id="r"><div id="hp">3 / 3</div><div id="clock" class="hide">01:00</div><div id="wd">Ветер: штиль</div><div id="ds">Дистанция: 38 м</div>
     <div id="duelStatus" class="hide"><div id="duelRounds">Раунд 1 / 3 · 0 : 0</div><div class="duel-health"><span>Ты</span><span class="duel-health-track"><i class="duel-health-fill" id="playerHpFill"></i></span><b id="playerHpText">3/3</b></div><div class="duel-health"><span>Бот</span><span class="duel-health-track"><i class="duel-health-fill" id="botHpFill"></i></span><b id="botHpText">3/3</b></div></div>
   </div>
-  <a class="game-back" id="menuButton" href="index.html?view=duel">В меню испытаний</a>
+  <button class="game-back" id="menuButton" type="button" aria-label="Пауза">Ⅱ</button>
   <div id="cross"></div>
   <div id="toast"></div>
   <div id="hint">Удерживай в любом месте — натягивай; веди пальцем, чтобы осмотреться; отпусти — стреляй</div>
@@ -114,6 +111,12 @@ body.zombie-mode #cross:after{background:#ff5637;box-shadow:0 0 9px #ff321c}
   <p>Отдельная регистрация не нужна: профиль и достижения берутся из аккаунта основного меню.</p>
   <button id="go">Начать стрельбу</button>
   <a class="game-back" href="index.html?view=duel">← В меню испытаний</a>
+</div></div>
+<div class="ov hide" id="pause"><div class="card">
+  <span class="eyebrow">ИСПЫТАНИЕ · ПАУЗА</span><h1>Игра на паузе</h1>
+  <p id="pauseStats">Счёт: 0 · Попадания: 0 · Раунд: 1</p>
+  <button id="resumeGame">Продолжить</button><button id="restartGame">Заново</button>
+  <a class="secondary" href="index.html?view=duel">В меню</a>
 </div></div>
 <div class="ov hide" id="over"><div class="card">
   <span class="card-kicker">ИТОГИ ИСПЫТАНИЯ</span>
@@ -259,10 +262,10 @@ function texturedMaterial(color,texture,options={}){
     shininess:options.shininess??8,flatShading:options.flatShading??false
   });
 }
-const SKY=0xb6cbd6;
+const SKY=0x684c64;
 scene.fog=new THREE.Fog(SKY,120,520);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
- uniforms:{top:{value:new THREE.Color(0x234d73)},bot:{value:new THREE.Color(SKY)},sun:{value:new THREE.Vector3(-.468,.468,-.749)}},
+ uniforms:{top:{value:new THREE.Color(0x171128)},bot:{value:new THREE.Color(SKY)},sun:{value:new THREE.Vector3(-.468,.468,-.749)}},
  vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 top,bot,sun;varying vec3 v;void main(){float h=clamp(v.y,0.,1.);vec3 c=mix(bot,top,pow(h,.55));float s=max(dot(normalize(v),normalize(sun)),0.);c+=vec3(1.,.85,.55)*(pow(s,600.)*2.+pow(s,12.)*.25);gl_FragColor=vec4(c,1.);}'}));
 sky.renderOrder=-1;scene.add(sky);
@@ -277,8 +280,8 @@ scene.add(camera);
 if(challenge.zombie){
   const zombieGlow=new THREE.PointLight(0xff382c,.8,20);zombieGlow.position.set(0,1.5,-5);camera.add(zombieGlow);
 }
-const hemisphere=new THREE.HemisphereLight(0xdcecff,0x4f7d3c,challenge.zombie ? .55 : .85);scene.add(hemisphere);
-const sun=new THREE.DirectionalLight(0xfff0cc,challenge.zombie ? .3 : 1);sun.position.set(-50,70,20);sun.target.position.set(0,0,-30);scene.add(sun,sun.target);
+const hemisphere=new THREE.HemisphereLight(0xffd5c2,0x38243d,challenge.zombie ? .55 : .85);scene.add(hemisphere);
+const sun=new THREE.DirectionalLight(0xffbd91,challenge.zombie ? .3 : .9);sun.position.set(-50,70,20);sun.target.position.set(0,0,-30);scene.add(sun,sun.target);
 sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<=600?1024:2048,innerWidth<=600?1024:2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=1;sc_.far=260;sun.shadow.bias=-.0005;
 
 const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d');
@@ -984,11 +987,12 @@ function start(){
   duelBot.position.set(0,0,duelArenaCenterZ-duelArenaRadius);duelBot.rotation.y=Math.PI;
   aimYaw=0;aimPitch=.05;yaw=0;pitch=.05;camera.fov=60;
   hud();
-  state='play';$('menu').classList.add('hide');$('over').classList.add('hide');
+  state='play';$('menu').classList.add('hide');$('over').classList.add('hide');$('pause').classList.add('hide');
 }
 function end(){
   if(state!=='play')return;
   state='over';drawing=false;activePointerId=null;touchLook=false;
+  $('pause').classList.add('hide');
   $('duelControls').classList.add('hide');
   const nb=score>best;if(nb){best=score;try{localStorage.setItem(bestKey,best)}catch(e){}}
   const reward=Math.min(5,Math.floor(hits/2));
@@ -1237,6 +1241,7 @@ function release(){
 addEventListener('pointerup',e=>{if(e.pointerId!==activePointerId)return;activePointerId=null;touchLook=false;release()});
 addEventListener('pointercancel',e=>{if(e.pointerId!==activePointerId)return;activePointerId=null;touchLook=false;drawing=false;pw=0;drawT=0});
 addEventListener('keydown',e=>{
+  if(state!=='play')return;
   if(['ArrowLeft','KeyA'].includes(e.code)){if(challenge.duel)setDuelDirection(-1);e.preventDefault()}
   if(['ArrowRight','KeyD'].includes(e.code)){if(challenge.duel)setDuelDirection(1);e.preventDefault()}
 });
@@ -1245,6 +1250,14 @@ for(const [id,direction] of [['moveLeft',-1],['moveRight',1]]){
   $(id).addEventListener('click',()=>setDuelDirection(direction));
 }
 $('go').onclick=start;$('again').onclick=start;
+$('menuButton').onclick=()=>{
+  if(state!=='play')return;
+  state='paused';drawing=false;activePointerId=null;touchLook=false;setDuelDirection(0);
+  $('pauseStats').textContent=`Счёт: ${score} · Попадания: ${hits} · Раунд: ${challenge.duel?duelRound:challenge.zombie?Math.max(1,Math.floor(T/20)+1):1}`;
+  $('pause').classList.remove('hide');
+};
+$('resumeGame').onclick=()=>{if(state!=='paused')return;$('pause').classList.add('hide');state='play';last=performance.now()};
+$('restartGame').onclick=start;
 function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=600?1.35:1.75));
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;
@@ -1265,7 +1278,7 @@ hud();
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
-  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  const frameDt=Math.min(.05,(now-last)/1000),dt=state==='play'?frameDt:0;last=now;if(state==='play')T+=dt;
   if(state==='play'&&challenge.timed){
     remaining=Math.max(0,remaining-dt);
     const seconds=Math.ceil(remaining);
