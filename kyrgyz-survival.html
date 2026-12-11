@@ -11,8 +11,8 @@
         #reload { position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); color: red; font-size: 24px; font-weight: bold; display: none; text-shadow: 0 0 10px black; }
         #controls { position: absolute; bottom: 20px; right: 20px; text-align: right; color: #aaa; font-size: 14px; }
     </style>
-    <!-- Подключаем Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js — локальная копия, чтобы игра работала без интернета -->
+    <script src="three.min.js"></script>
 </head>
 <body>
 
@@ -28,23 +28,48 @@
 <script>
     // 1. Настройка сцены, камеры и рендера
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a2035); // Цвет ночного неба
     // Туман для атмосферы горной ночи
-    scene.fog = new THREE.FogExp2(0x050510, 0.015); 
+    scene.fog = new THREE.FogExp2(0x1a2035, 0.008); 
     
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 3, 8); // Камера сзади-сверху (вид от 3-го лица)
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true; // Включаем тени
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    document.body.appendChild(renderer.domElement);
+    // Резервный режим: если WebGL недоступен (старый драйвер/виртуалка), показываем сообщение вместо чёрного экрана
+    function webglAvailable() {
+        try {
+            const testCanvas = document.createElement('canvas');
+            return !!(window.WebGLRenderingContext && (testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl')));
+        } catch (e) { return false; }
+    }
+
+    let renderer;
+    if (webglAvailable()) {
+        renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+    } else {
+        const fallback = document.createElement('div');
+        fallback.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;background:#050510;color:#f2b705;font-family:sans-serif;text-align:center;padding:20px;z-index:60';
+        fallback.innerHTML = '<div><h2>Нет поддержки WebGL</h2><p>Обнови браузер или включи аппаратное ускорение, чтобы играть в 3D-режим.</p><a href="index.html" style="color:#f2b705">← Вернуться в Asman Archery</a></div>';
+        document.body.appendChild(fallback);
+        throw new Error('WebGL не поддерживается');
+    }
+
+    // Кнопка выхода прямо во время игры (сразу после рендерера, до игровой логики)
+    const quitLink = document.createElement('a');
+    quitLink.href = 'index.html';
+    quitLink.textContent = '✕ Выход в меню';
+    quitLink.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:50;color:#f2b705;text-decoration:none;border:1px solid #f2b705;padding:8px 14px;border-radius:10px;background:rgba(24,22,30,.85);font-weight:bold;font-size:14px;pointer-events:auto';
+    document.body.appendChild(quitLink);
 
     // 2. Освещение (Луна)
-    const ambientLight = new THREE.AmbientLight(0x404060); // Мягкий синий свет
+    const ambientLight = new THREE.AmbientLight(0x8080b0, 1.2); // Яркий сине-фиолетовый свет
     scene.add(ambientLight);
 
-    const moonLight = new THREE.DirectionalLight(0xaaccff, 1.5);
+    const moonLight = new THREE.DirectionalLight(0xcfe0ff, 2.2);
     moonLight.position.set(-10, 20, -10);
     moonLight.castShadow = true;
     scene.add(moonLight);
@@ -52,7 +77,7 @@
     // 3. Окружающий мир (Горы и Дорога)
     // Грунт
     const groundGeo = new THREE.PlaneGeometry(200, 200);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3d4a3a, roughness: 1 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -62,7 +87,7 @@
     for (let i = 0; i < 20; i++) {
         const mHeight = 10 + Math.random() * 20;
         const mGeo = new THREE.ConeGeometry(5 + Math.random() * 10, mHeight, 4);
-        const mMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, flatShading: true });
+        const mMat = new THREE.MeshStandardMaterial({ color: 0x4a5578, flatShading: true });
         const mountain = new THREE.Mesh(mGeo, mMat);
         mountain.position.set((Math.random() - 0.5) * 100, mHeight / 2, -20 - Math.random() * 50);
         mountain.rotation.y = Math.random() * Math.PI;
@@ -93,7 +118,16 @@
 
     // Лучник (Кыргызский батыр в кузове)
     const archerMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
-    const archer = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1, 4, 8), archerMat);
+    // r128 не имеет CapsuleGeometry — собираем лучника из цилиндра и сферы
+    const archer = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1.1, 8), archerMat);
+    torso.position.y = 0.15;
+    torso.castShadow = true;
+    archer.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), archerMat);
+    head.position.y = 0.9;
+    head.castShadow = true;
+    archer.add(head);
     archer.position.set(0, 2.5, 1);
     archer.castShadow = true;
     truck.add(archer);
@@ -119,6 +153,8 @@
     let isExplosive = false;
 
     const crosshair = document.getElementById('crosshair');
+    let running = true;
+    let zombieTimer, barrelTimer;
 
     // Управление
     window.addEventListener('keydown', (e) => {
@@ -236,6 +272,7 @@
     let clock = new THREE.Clock();
 
     function animate() {
+        if (!running) return;
         requestAnimationFrame(animate);
         const delta = clock.getDelta();
 
@@ -283,8 +320,7 @@
             z.mesh.position.z += z.speed;
             z.mesh.position.y = 0.9 + Math.sin(Date.now() * 0.005 + index) * 0.1; // Анимация ходьбы
             if (z.mesh.position.z > 5) { // Дошли до машины
-                alert("Зомби добрались до машины! Твой счет: " + score);
-                location.reload();
+                gameOver("Зомби добрались до машины!");
             }
         });
 
@@ -311,8 +347,19 @@
     }
 
     // Таймеры спавна
-    setInterval(spawnZombie, 1000);
-    setInterval(spawnBarrel, 3000);
+    zombieTimer = setInterval(spawnZombie, 1000);
+    barrelTimer = setInterval(spawnBarrel, 3000);
+
+    // Игровой экран «конец игры» с выходом в Asman Archery
+    function gameOver(message) {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(5,6,18,.85);backdrop-filter:blur(6px)';
+        overlay.innerHTML = `<div style="text-align:center;padding:24px"><h2 style="color:#ff6b6b;font-size:26px;margin:0 0 10px">Игра окончена</h2><p style="margin:0 0 6px">${message}</p><p style="margin:0 0 18px;font-size:20px;color:#f2b705">Счёт: ${score}</p><a href="index.html" style="display:inline-block;color:#f2b705;text-decoration:none;border:1px solid #f2b705;padding:12px 26px;border-radius:12px;background:rgba(24,22,30,.9);font-weight:bold">← В Asman Archery</a> <button onclick="location.reload()" style="margin-left:8px;color:#fff;border:1px solid rgba(255,255,255,.5);padding:12px 22px;border-radius:12px;background:rgba(24,22,30,.9);font-weight:bold;cursor:pointer">Ещё раз</button></div>`;
+        document.body.appendChild(overlay);
+        clearInterval(zombieTimer);
+        clearInterval(barrelTimer);
+        running = false;
+    }
 
     animate();
 
