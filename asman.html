@@ -168,6 +168,9 @@ function barrel(){const g=new THREE.Group(),b=M(new THREE.CylinderGeometry(.45,.
 
 // ---------- мир ----------
 let mode='precision',state='menu',world,tg,pole,AR=[],Z=[],BR=[],FL=[],run={},bot,wind=0,dist=22,tR=1.1,hits=0,lives=3,score=0,T=0,sh=0,aY=0,aP=0,yaw=0,pit=0,drawing=false,dT=0,pw=0,bl=0;
+// автозапуск режима по хэшу ссылки (asman.html#zombie и т.д.) из раздела «Игры»
+const hashMode={precision:1,zombie:1,duel:1,duelT:1}[location.hash.slice(1)];
+if(hashMode){mode=location.hash.slice(1);setTimeout(()=>{const b=document.querySelector(`[data-m="${mode}"]`);b&&b.click();},400);}
 function clearW(){if(world)scene.remove(world);world=new THREE.Group();scene.add(world);AR=[];Z=[];BR=[];FL=[];tg=pole=bot=null;run={hp:100,w:1,rl:0,ex:false,todo:10,st:2,bt:3,k:0,ds:[],tr:[],tp:[]}}
 function gtex(c,sc){const k=document.createElement('canvas');k.width=k.height=256;const x=k.getContext('2d'),q=new THREE.Color(c).getHSL({h:0,s:0,l:0});x.fillStyle=hx(c);x.fillRect(0,0,256,256);
  for(let i=0;i<5000;i++){x.fillStyle='hsl('+((q.h*360+(R()-.5)*30)|0)+','+Math.min(100,q.s*100*(.7+R()*.5)|0)+'%,'+Math.min(92,q.l*100*(.6+R()*.8)|0)+'%)';const s=1+R()*2;x.fillRect(R()*256,R()*256,s,s*3)}
