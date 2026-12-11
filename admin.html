@@ -1,35 +1,438 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
+
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ЖАА ОЮНУ — Админ-панель</title>
-<style>
-:root{font-family:system-ui,sans-serif;color:#f7f4ff;background:#090a18}*{box-sizing:border-box}body{margin:0}header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #282a50;background:#11132a}header b{color:#d7ccff}.wrap{max-width:1100px;margin:auto;padding:24px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat,.panel{border:1px solid #30335e;border-radius:16px;background:#15172f}.stat{padding:18px}.stat span{color:#9e9fc1;font-size:12px}.stat strong{display:block;margin-top:8px;font-size:28px}.panel{margin-top:16px;padding:16px;overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #292b50;text-align:left;font-size:13px}th{color:#aaa6cd}.online{color:#67dba2}.blocked{color:#ff7d84}button,input{border:1px solid #46496f;border-radius:8px;background:#202342;color:white;padding:8px 10px;font:inherit}button{cursor:pointer}button.danger{border-color:#a84d63;background:#4b1f35}.login{max-width:380px;margin:12vh auto}.login h1{text-align:center}.login input,.login button{display:block;width:100%;margin:10px 0;padding:12px}.user-actions{display:flex;gap:6px}.user-actions input{width:74px}@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.wrap{padding:12px}th,td{font-size:11px}}.extra-admin{display:grid;gap:16px}.tournament-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tournament-form input,.tournament-form select,.tournament-form textarea{width:100%}.tournament-form textarea{grid-column:1/-1}.tournament-form label{display:grid;gap:6px;color:#aaaac4;font-size:11px}.toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}.stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.admin-card{border:1px solid #30335e;border-radius:14px;background:#15172f;padding:16px}.admin-card span{color:#9c9eb9;font-size:11px}.admin-card strong{display:block;margin-top:7px;font-size:24px}@media(max-width:900px){.stat-grid{grid-template-columns:repeat(2,1fr)}.tournament-form{grid-template-columns:1fr}.tournament-form textarea{grid-column:auto}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Жаачы — админ-панель</title>
+  <style>
+    :root {
+      --red: #d9302c;
+      --gold: #f2b705;
+      --bg: #14121a;
+      --panel: #1f1c28;
+      --line: #3a3548;
+      --ink: #fffaf0;
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.4 Georgia, "Times New Roman", serif;
+      padding: 16px
+    }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto
+    }
+
+    h1 {
+      color: var(--gold);
+      margin: 0 0 4px;
+      font-size: 26px
+    }
+
+    h2 {
+      color: var(--gold);
+      font-size: 18px;
+      margin: 0 0 10px
+    }
+
+    .sub {
+      opacity: .7;
+      margin: 0 0 16px;
+      font-size: 13px
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      opacity: .75;
+      margin-bottom: 3px
+    }
+
+    input[type=number],
+    input[type=password],
+    select,
+    textarea {
+      width: 100%;
+      background: #14121a;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit
+    }
+
+    textarea {
+      min-height: 140px;
+      font: 12px/1.4 ui-monospace, monospace
+    }
+
+    button {
+      font: bold 14px Georgia, serif;
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--red);
+      color: #fff;
+      cursor: pointer
+    }
+
+    button.alt {
+      background: #3b3a46
+    }
+
+    button.ok {
+      background: #2f7d3a
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--gold)
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    .chk {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: #14121a;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 0;
+      font-size: 14px;
+      opacity: 1
+    }
+
+    .chk input {
+      width: 18px;
+      height: 18px
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px
+    }
+
+    .tabs button {
+      background: #3b3a46;
+      padding: 7px 12px;
+      font-size: 13px
+    }
+
+    .tabs button.on {
+      background: var(--red)
+    }
+
+    #msg {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: #2f7d3a;
+      padding: 10px 18px;
+      border-radius: 10px;
+      opacity: 0;
+      transition: opacity .25s;
+      pointer-events: none;
+      z-index: 9
+    }
+
+    #msg.err {
+      background: var(--red)
+    }
+
+    #gate {
+      max-width: 340px;
+      margin: 20vh auto 0;
+      text-align: center
+    }
+
+    .hide {
+      display: none
+    }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: #14121a;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      font-size: 14px
+    }
+  </style>
 </head>
+
 <body>
-<div id="login" class="login"><h1>Админ-панель</h1><input id="username" placeholder="Логин администратора"><input id="password" type="password" placeholder="Сырсөз"><button id="enter">Кирүү</button><p id="error"></p></div>
-<div id="dashboard" hidden>
-<header><b>ЖАА ОЮНУ / Администрирование</b><button id="logout">Чыгуу</button></header>
-<main class="wrap"><div class="stats"><div class="stat"><span>Колдонуучулар</span><strong id="userCount">0</strong></div><div class="stat"><span>Жалпы рейтинг</span><strong id="ratingSum">0</strong></div><div class="stat"><span>Жеңиштер</span><strong id="winsSum">0</strong></div><div class="stat"><span>Оюн натыйжалары</span><strong id="resultCount">0</strong></div></div>
-<section class="panel"><h2>Колдонуучулар</h2><table><thead><tr><th>ID</th><th>Логин</th><th>Роль</th><th>Тыйын</th><th>Рейтинг</th><th>Жеңиш</th><th>Кыймыл</th></tr></thead><tbody id="users"></tbody></table></section>
-<section class="panel"><h2>Акыркы натыйжалар</h2><table><thead><tr><th>Оюнчу</th><th>Режим</th><th>Упай</th><th>Убакыт</th></tr></thead><tbody id="results"></tbody></table></section>
-<section class="panel"><div class="panelhead"><h2>Турнир жарыялоо</h2></div><div class="tournament-form"><label>Аталышы<input id="tTitle" placeholder="Кышкы чемпионат"></label><label>Кыскача<input id="tSubtitle" placeholder="Эң мыктылар таймашы"></label><label>Байге фонду<input id="tPrize" type="number" value="50000"></label><label>Статус<select id="tStatus"><option value="active">Активдүү</option><option value="soon">Жакында</option><option value="ended">Аяктады</option></select></label><label>Башталат<input id="tStart" type="datetime-local"></label><label>Аяктайт<input id="tEnd" type="datetime-local"></label><label>Сүрөттөмө<textarea id="tDescription" rows="3"></textarea></label><div><button class="primary" id="createTournament">Жарыялоо</button></div></div></section>
-<section class="panel"><div class="panelhead"><h2>Турнирлер</h2></div><div class="tablewrap"><table><thead><tr><th>ID</th><th>Аталышы</th><th>Байге</th><th>Статус</th><th>Кыймыл</th></tr></thead><tbody id="tournaments"></tbody></table></div></section></main>
-</div>
-<script>
-let token=localStorage.getItem('jaa-admin-token')||'';
-async function api(path,options={}){const r=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{}),Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Ката');return d}
-async function load(){try{const d=await api('/api/admin/dashboard');
-document.getElementById('login').hidden=true;document.getElementById('dashboard').hidden=false;document.getElementById('userCount').textContent=d.users.length;document.getElementById('ratingSum').textContent=d.users.reduce((n,u)=>n+u.rating,0).toLocaleString();document.getElementById('winsSum').textContent=d.users.reduce((n,u)=>n+u.wins,0);document.getElementById('resultCount').textContent=d.results.length;document.getElementById('users').innerHTML=d.users.map(u=>`<tr><td>${u.id}</td><td>${u.username}</td><td>${u.role}</td><td>${u.coins}</td><td>${u.rating}</td><td>${u.wins}</td><td><div class="user-actions"><input type="number" min="0" value="${u.coins}" data-coins="${u.id}"><button data-save="${u.id}">Сактоо</button><button class="danger" data-ban="${u.id}" data-value="${u.banned?0:1}">${u.banned?'Кайтаруу':'Бөгөт'}</button></div></td></tr>`).join('');document.getElementById('results').innerHTML=d.results.map(r=>`<tr><td>${r.username}</td><td>${r.mode}</td><td>${r.score}</td><td>${r.created_at}</td></tr>`).join('');document.getElementById('tournaments').innerHTML=d.tournaments.map(t=>`<tr><td>${t.id}</td><td>${t.title}</td><td>${t.prize}</td><td>${t.status}</td><td><button class="danger" data-delete="${t.id}">Жоюу</button></td></tr>`).join('')}catch(e){document.getElementById('login').hidden=false;document.getElementById('dashboard').hidden=true}}
-document.getElementById('enter').onclick=async()=>{try{const d=await api('/api/login',{method:'POST',body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});token=d.token;localStorage.setItem('jaa-admin-token',token);await load()}catch(e){document.getElementById('error').textContent=e.message}};
-document.getElementById('logout').onclick=()=>{token='';localStorage.removeItem('jaa-admin-token');location.reload()};
-document.addEventListener('click',async e=>{const save=e.target.closest('[data-save]');if(save){const id=save.dataset.save;const coins=Number(document.querySelector(`[data-coins="${id}"]`).value);try{await api('/api/admin/users/'+id,{method:'PUT',body:JSON.stringify({coins})});await load()}catch(x){alert(x.message)}}const ban=e.target.closest('[data-ban]');if(ban){try{await api('/api/admin/users/'+ban.dataset.ban,{method:'PUT',body:JSON.stringify({banned:ban.dataset.value==='1'})});await load()}catch(x){alert(x.message)}}const createTour=e.target.closest('#createTournament');if(createTour){try{await api('/api/admin/tournaments',{method:'POST',body:JSON.stringify({title:document.getElementById('tTitle').value,subtitle:document.getElementById('tSubtitle').value,prize:document.getElementById('tPrize').value,status:document.getElementById('tStatus').value,start:document.getElementById('tStart').value,end:document.getElementById('tEnd').value,description:document.getElementById('tDescription').value})});await load()}catch(x){alert(x.message)}}const deleteTour=e.target.closest('[data-delete]');if(deleteTour){try{await api('/api/admin/tournaments/'+deleteTour.dataset.delete,{method:'DELETE'});await load()}catch(x){alert(x.message)}}});
-const adminMain=document.querySelector('#dashboard .wrap');
-adminMain.insertAdjacentHTML('beforeend',`<section class="panel"><div class="panelhead"><h2>Товарларды башкаруу</h2></div><div class="tournament-form"><label>Аты<input id="sName" placeholder="Күмүш жаа"></label><label>Сүрөттөмө<input id="sDetail" placeholder="Кошумча описание"></label><label>Баасы<input id="sPrice" type="number" value="250"></label><label>Иконка<input id="sIcon" value="🏹"></label><label>Категория<select id="sCategory"><option value="skins">Скиндер</option><option value="packs">Пакеттер</option><option value="currency">Валюта</option></select></label><div><button class="primary" id="createShop">Товар кошуу</button></div></div><div class="tablewrap"><table><thead><tr><th>ID</th><th>Аты</th><th>Баасы</th><th>Категория</th><th>Кыймыл</th></tr></thead><tbody id="shopRows"></tbody></table></div></section><section class="panel"><div class="panelhead"><h2>Жалпы жөндөөлөр</h2></div><div class="tournament-form"><label>Сайт аталышы<input id="settingName" value="ЖАА ОЮНУ"></label><label>Режим<select id="settingMaintenance"><option value="open">Ачык</option><option value="maintenance">Техникалык иш</option></select></label><div><button class="primary" id="saveSettings">Сактоо</button></div></div></section><section class="panel"><div class="panelhead"><h2>Админ иш-аракеттери</h2></div><div class="tablewrap"><table><thead><tr><th>Админ</th><th>Иш-аракет</th><th>Маалымат</th><th>Убакыт</th></tr></thead><tbody id="logs"></tbody></table></div></section>`);
-async function loadExtra(){try{const d=await api('/api/admin/dashboard');document.getElementById('shopRows').innerHTML=d.shop.map(x=>`<tr><td>${x.id}</td><td>${x.icon} ${x.name}</td><td>${x.price}</td><td>${x.category}</td><td><button class="danger" data-delete-shop="${x.id}">Жоюу</button></td></tr>`).join('');document.getElementById('logs').innerHTML=d.logs.map(x=>`<tr><td>${x.admin_name||'Система'}</td><td>${x.action}</td><td>${x.details}</td><td>${x.created_at}</td></tr>`).join('');document.getElementById('settingName').value=d.settings.site_name||'ЖАА ОЮНУ';document.getElementById('settingMaintenance').value=d.settings.maintenance||'open'}catch(e){}}
-const originalLoad=load;load=async function(){await originalLoad();await loadExtra()};
-document.addEventListener('click',async e=>{const shop=e.target.closest('#createShop');if(shop){try{await api('/api/admin/shop',{method:'POST',body:JSON.stringify({name:document.getElementById('sName').value,detail:document.getElementById('sDetail').value,price:document.getElementById('sPrice').value,icon:document.getElementById('sIcon').value,category:document.getElementById('sCategory').value})});await load()}catch(x){alert(x.message)}}const del=e.target.closest('[data-delete-shop]');if(del){try{await api('/api/admin/shop/'+del.dataset.deleteShop,{method:'DELETE'});await load()}catch(x){alert(x.message)}}const settings=e.target.closest('#saveSettings');if(settings){try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({site_name:document.getElementById('settingName').value,maintenance:document.getElementById('settingMaintenance').value})});await load()}catch(x){alert(x.message)}}});
-if(token)load();
-</script>
+
+  <div id="gate" class="card">
+    <h1>Жаачы · Админ</h1>
+    <p class="sub">Введите пароль</p>
+    <input type="password" id="pw" placeholder="Пароль" autocomplete="current-password">
+    <div class="row" style="justify-content:center"><button id="enter">Войти</button></div>
+  </div>
+
+  <div class="wrap hide" id="app">
+    <h1>Жаачы · Админ-панель</h1>
+    <p class="sub">Меняет сохранённые данные игры в этом браузере (localStorage). Файл должен лежать рядом с игрой, на
+      том же домене.</p>
+
+    <div class="card">
+      <h2>Статистика игрока</h2>
+      <div class="grid">
+        <div><label>Тыйыны (монеты)</label><input type="number" id="coins" min="0"></div>
+        <div><label>Победы</label><input type="number" id="wins" min="0"></div>
+        <div><label>Игры</label><input type="number" id="games" min="0"></div>
+        <div><label>Рейтинг</label><input type="number" id="rating" min="0"></div>
+        <div><label>Лучший счёт (магазин)</label><input type="number" id="bestScore" min="0"></div>
+        <div><label>Всего очков (копятся за все игры)</label><input type="number" id="totalScore" min="0"></div>
+        <div><label>Рекорд (свободная игра)</label><input type="number" id="best" min="0"></div>
+        <div><label>Рекорд турнира</label><input type="number" id="tourBest" min="0"></div>
+      </div>
+      <div class="row">
+        <button class="alt" data-coin="100">+100 ◉</button>
+        <button class="alt" data-coin="1000">+1000 ◉</button>
+        <button class="alt" data-coin="10000">+10000 ◉</button>
+        <button class="alt" data-coin="-100">−100 ◉</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Фоны (локации)</h2>
+      <div class="grid" id="themes"></div>
+      <div class="row" style="align-items:end">
+        <div style="min-width:200px"><label>Выбранный фон</label><select id="selTheme"></select></div>
+        <button class="alt" id="allThemes">Открыть все</button>
+        <button class="alt" id="noThemes">Только первый</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Скины</h2>
+      <div class="tabs" id="skinTabs">
+        <button data-k="bow" class="on">🏹 Лук</button>
+        <button data-k="arrow">➶ Стрелы</button>
+        <button data-k="target">🎯 Мишень</button>
+      </div>
+      <div class="grid" id="skins"></div>
+      <div class="row" style="align-items:end">
+        <div style="min-width:200px"><label>Выбранный скин</label><select id="selSkin"></select></div>
+        <button class="alt" id="allSkins">Открыть все скины</button>
+        <button class="alt" id="noSkins">Сбросить скины</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Действия</h2>
+      <div class="row">
+        <button class="ok" id="save">💾 Сохранить изменения</button>
+        <button class="alt" id="reload">↻ Перечитать из игры</button>
+        <button class="alt" id="unlockAll">🔓 Открыть всё + 99999 ◉</button>
+        <button id="wipe">🗑 Полный сброс прогресса</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Экспорт / импорт</h2>
+      <textarea id="json" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="alt" id="exp">Показать текущие данные</button>
+        <button class="alt" id="copy">Копировать</button>
+        <button class="ok" id="imp">Импортировать</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Сырые ключи localStorage</h2>
+      <div id="raw"></div>
+    </div>
+  </div>
+  <div id="msg"></div>
+
+  <script>
+    // Пароль: смените на свой. Это защита только от случайного входа —
+    // пароль виден в коде страницы. Для настоящей защиты нужен сервер.
+    const PASSWORD = 'admin123';
+
+    const THEMES = ['Джайлоо', 'Закат Иссык-Куля', 'Снежная зима', 'Золотая осень', 'Звёздная ночь', 'Красные скалы'];
+    const SKINS = {
+      bow: ['Традиционный', 'Күмүш жаа', 'Алтын жаа', 'Кара жаа'],
+      arrow: ['Классические', 'Алтын жебе', 'Аяз жебе', 'От жебе'],
+      target: ['Классика', 'Кыргыз орнамент', 'Тулпар', 'Жалгыз ай']
+    };
+    const K = { state: 'jaa-oyunu-state', theme: 'jaa-theme-state', skins: 'jaa-skins', best: 'zhaachy_best', tour: 'zhaachy_tour_best' };
+    const $ = id => document.getElementById(id);
+    let D = null, skinTab = 'bow';
+
+    function rd(k, def) { try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v) } catch (e) { return def } }
+    function rn(k) { try { return +localStorage.getItem(k) || 0 } catch (e) { return 0 } }
+    function msg(t, err) { const m = $('msg'); m.textContent = t; m.className = err ? 'err' : ''; m.style.opacity = 1; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.opacity = 0, 1800) }
+
+    function load() {
+      const s = rd(K.state, {}), t = rd(K.theme, {}), sk = rd(K.skins, {});
+      const owned = (Array.isArray(s.ownedThemes) ? s.ownedThemes : (Array.isArray(t.owned) ? t.owned : [0])).map(Number);
+      if (!owned.includes(0)) owned.unshift(0);
+      const os = s.ownedSkins || {};
+      D = {
+        coins: +s.coins || 0, wins: +s.wins || 0, games: +s.games || 0, rating: +s.rating || 0, bestScore: +s.bestScore || 0, totalScore: +s.totalScore || 0,
+        best: rn(K.best), tourBest: rn(K.tour),
+        owned, sel: Number(s.selectedTheme != null ? s.selectedTheme : (t.selectedTheme != null ? t.selectedTheme : 0)) || 0,
+        ownedSkins: { bow: os.bow || [0], arrow: os.arrow || [0], target: os.target || [0] },
+        selSkins: { bow: +sk.bow || 0, arrow: +sk.arrow || 0, target: +sk.target || 0 }
+      };
+      draw();
+    }
+
+    function draw() {
+      ['coins', 'wins', 'games', 'rating', 'bestScore', 'totalScore', 'best', 'tourBest'].forEach(k => $(k).value = D[k]);
+      $('themes').innerHTML = '';
+      THEMES.forEach((n, i) => {
+        const l = document.createElement('label'); l.className = 'chk';
+        l.innerHTML = '<input type="checkbox"' + (D.owned.includes(i) ? ' checked' : '') + (i === 0 ? ' disabled' : '') + '> ' + n;
+        l.firstChild.onchange = e => {
+          if (e.target.checked) { if (!D.owned.includes(i)) D.owned.push(i) } else D.owned = D.owned.filter(x => x !== i);
+          if (!D.owned.includes(D.sel)) D.sel = 0; fillSel();
+        };
+        $('themes').appendChild(l);
+      });
+      fillSel(); drawSkins(); drawRaw();
+    }
+    function fillSel() {
+      $('selTheme').innerHTML = THEMES.map((n, i) => D.owned.includes(i) ? '<option value="' + i + '"' + (i === D.sel ? ' selected' : '') + '>' + n + '</option>' : '').join('');
+    }
+    function drawSkins() {
+      document.querySelectorAll('#skinTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === skinTab));
+      const list = SKINS[skinTab]; $('skins').innerHTML = '';
+      list.forEach((n, i) => {
+        const l = document.createElement('label'); l.className = 'chk';
+        l.innerHTML = '<input type="checkbox"' + (D.ownedSkins[skinTab].includes(i) ? ' checked' : '') + (i === 0 ? ' disabled' : '') + '> ' + n;
+        l.firstChild.onchange = e => {
+          const a = D.ownedSkins[skinTab];
+          if (e.target.checked) { if (!a.includes(i)) a.push(i) } else D.ownedSkins[skinTab] = a.filter(x => x !== i);
+          if (!D.ownedSkins[skinTab].includes(D.selSkins[skinTab])) D.selSkins[skinTab] = 0; fillSkinSel();
+        };
+        $('skins').appendChild(l);
+      });
+      fillSkinSel();
+    }
+    function fillSkinSel() {
+      $('selSkin').innerHTML = SKINS[skinTab].map((n, i) => D.ownedSkins[skinTab].includes(i) ? '<option value="' + i + '"' + (i === D.selSkins[skinTab] ? ' selected' : '') + '>' + n + '</option>' : '').join('');
+    }
+    function drawRaw() {
+      const keys = Object.values(K);
+      $('raw').innerHTML = keys.map(k => { let v = null; try { v = localStorage.getItem(k) } catch (e) { } return '<div class="kv"><span>' + k + '</span><span>' + (v == null ? '—' : (v.length > 40 ? v.slice(0, 40) + '…' : v)) + '</span></div>' }).join('');
+    }
+
+    function readInputs() {
+      ['coins', 'wins', 'games', 'rating', 'bestScore', 'totalScore', 'best', 'tourBest'].forEach(k => D[k] = Math.max(0, Math.floor(+$(k).value || 0)));
+      D.sel = +$('selTheme').value || 0;
+      D.selSkins[skinTab] = +$('selSkin').value || 0;
+    }
+
+    function save() {
+      try {
+        readInputs();
+        const s = rd(K.state, {});
+        Object.assign(s, { coins: D.coins, wins: D.wins, games: D.games, rating: D.rating, bestScore: D.bestScore, totalScore: D.totalScore, owned: D.owned, sel: D.sel, selectedTheme: D.sel, ownedSkins: D.ownedSkins });
+        if (Array.isArray(s.ownedThemes)) s.ownedThemes = D.owned;
+        localStorage.setItem(K.state, JSON.stringify(s));
+        localStorage.setItem(K.theme, JSON.stringify({ owned: D.owned, selectedTheme: D.sel }));
+        localStorage.setItem(K.skins, JSON.stringify(D.selSkins));
+        localStorage.setItem(K.best, String(D.best));
+        localStorage.setItem(K.tour, String(D.tourBest));
+        drawRaw(); msg('Сохранено. Перезагрузите игру.');
+      } catch (e) { msg('Ошибка сохранения: ' + e.message, true) }
+    }
+
+    function enter() {
+      if ($('pw').value === PASSWORD) {
+        $('gate').classList.add('hide'); $('app').classList.remove('hide');
+        try { sessionStorage.setItem('jaa-admin', '1') } catch (e) { }
+        load();
+      } else { msg('Неверный пароль', true) }
+    }
+    $('enter').onclick = enter;
+    $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') enter() });
+    try { if (sessionStorage.getItem('jaa-admin') === '1') { $('gate').classList.add('hide'); $('app').classList.remove('hide'); load() } } catch (e) { }
+
+    document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => {
+      $('coins').value = Math.max(0, (+$('coins').value || 0) + (+b.dataset.coin));
+    });
+    document.querySelectorAll('#skinTabs button').forEach(b => b.onclick = () => {
+      D.selSkins[skinTab] = +$('selSkin').value || 0; skinTab = b.dataset.k; drawSkins();
+    });
+    $('selTheme').onchange = () => D.sel = +$('selTheme').value;
+    $('selSkin').onchange = () => D.selSkins[skinTab] = +$('selSkin').value;
+    $('allThemes').onclick = () => { D.owned = THEMES.map((_, i) => i); draw() };
+    $('noThemes').onclick = () => { D.owned = [0]; D.sel = 0; draw() };
+    $('allSkins').onclick = () => { for (const k in SKINS) D.ownedSkins[k] = SKINS[k].map((_, i) => i); draw() };
+    $('noSkins').onclick = () => { for (const k in SKINS) { D.ownedSkins[k] = [0]; D.selSkins[k] = 0 } draw() };
+    $('save').onclick = save;
+    $('reload').onclick = () => { load(); msg('Данные перечитаны') };
+    $('unlockAll').onclick = () => {
+      D.coins = 99999; D.owned = THEMES.map((_, i) => i);
+      for (const k in SKINS) D.ownedSkins[k] = SKINS[k].map((_, i) => i);
+      draw(); save();
+    };
+    $('wipe').onclick = () => {
+      if (!confirm('Удалить весь прогресс игрока (монеты, фоны, скины, рекорды)?')) return;
+      Object.values(K).forEach(k => { try { localStorage.removeItem(k) } catch (e) { } });
+      load(); msg('Прогресс сброшен');
+    };
+    $('exp').onclick = () => {
+      readInputs();
+      $('json').value = JSON.stringify(D, null, 2);
+    };
+    $('copy').onclick = () => {
+      $('json').select();
+      (navigator.clipboard ? navigator.clipboard.writeText($('json').value) : Promise.reject()).then(() => msg('Скопировано'), () => { try { document.execCommand('copy'); msg('Скопировано') } catch (e) { msg('Не удалось скопировать', true) } });
+    };
+    $('imp').onclick = () => {
+      try {
+        const j = JSON.parse($('json').value);
+        ['coins', 'wins', 'games', 'rating', 'bestScore', 'totalScore', 'best', 'tourBest'].forEach(k => { if (j[k] != null) D[k] = Math.max(0, Math.floor(+j[k] || 0)) });
+        if (Array.isArray(j.owned)) D.owned = [...new Set([0, ...j.owned.map(Number)])];
+        if (j.sel != null) D.sel = +j.sel || 0;
+        if (j.ownedSkins) for (const k in SKINS) if (Array.isArray(j.ownedSkins[k])) D.ownedSkins[k] = [...new Set([0, ...j.ownedSkins[k].map(Number)])];
+        if (j.selSkins) for (const k in SKINS) if (j.selSkins[k] != null) D.selSkins[k] = +j.selSkins[k] || 0;
+        draw(); msg('Импортировано — нажмите «Сохранить»');
+      } catch (e) { msg('Неверный JSON', true) }
+    };
+  </script>
 </body>
+
 </html>

@@ -32,12 +32,18 @@ async function syncBackendProfile() {
   try {
     const data = await backendApi("/api/me");
     Object.assign(state, data.profile);
+    syncThemeStorage(data.profile);
     originalSaveState();
   } catch {
     backendToken = "";
     localStorage.removeItem("jaa-api-token");
     showBackendAuth();
   }
+}
+
+function syncThemeStorage(profile) {
+  if (!profile) return;
+  try { localStorage.setItem("jaa-theme-state", JSON.stringify({ owned:profile.ownedThemes||[0], selectedTheme:profile.selectedTheme||0 })); } catch {}
 }
 
 const authForm = document.getElementById("authForm");
@@ -61,7 +67,9 @@ authForm?.addEventListener("submit", async event => {
     const data = await backendApi(path, { method: "POST", body: JSON.stringify({ username, password }) });
     backendToken = data.token;
     localStorage.setItem("jaa-api-token", backendToken);
+    localStorage.setItem("jaa-username", data.user.username);
     Object.assign(state, data.profile);
+    syncThemeStorage(data.profile);
     originalSaveState();
     hideBackendAuth();
     showToast(authMode === "login" ? `Добро пожаловать, ${data.user.username}!` : "Аккаунт готов к игре.");
