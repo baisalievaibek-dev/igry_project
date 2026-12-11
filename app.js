@@ -188,26 +188,20 @@ async function loadServerTop() {
 loadServerTop();
 
 const shopItems = [
-<<<<<<< HEAD
   { id: "target-gold", name: "Мишень «Золотой узор»", detail: "Орнамент кочевников и сияющие кольца", icon: "target", price: 240, category: "skins", slot: "target", slotLabel: "targetSkin" },
   { id: "arrow-tulpar", name: "Стрелы «Тулпар»", detail: "Золотое оперение с красным акцентом", icon: "arrow", price: 160, category: "skins", slot: "arrow", slotLabel: "arrowSkin" },
   { id: "bow-nomad", name: "Лук «Кочевник»", detail: "Резной лук с традиционным орнаментом", icon: "bow", price: 320, category: "skins", slot: "bow", slotLabel: "bowSkin" },
   { id: "starter", name: "Набор стрелка", detail: "Лук, стрелы и подарок новичку", icon: "gift", price: 180, category: "packs" },
   { id: "coins-500", name: "500 монет", detail: "Монеты для игровых покупок", icon: "coin", price: 0, category: "currency", reward: 500 },
-  { id: "coins-1200", name: "1 200 монет", detail: "Выгодный запас монет", icon: "coin", price: 0, category: "currency", reward: 1200 }
-=======
+  { id: "coins-1200", name: "1 200 монет", detail: "Выгодный запас монет", icon: "coin", price: 0, category: "currency", reward: 1200 },
   { id: "bow", name: "Күмүш жаа", detail: "Күчтүү, так сокку", icon: "🏹", price: 250, category: "skins" },
   { id: "arrows", name: "Алтын жебелер", detail: "Атайын жасалга · 8 даана", icon: "➶", price: 120, category: "skins" },
   { id: "tulpar", name: "Тулпар скини", detail: "Улуттук өзгөчө жасалга", icon: "🐎", price: 500, category: "skins" },
-  { id: "starter", name: "Баштапкы топтом", detail: "Жаа, жебе жана белек", icon: "🎁", price: 180, category: "packs" },
-  { id: "coins-500", name: "500 тыйын", detail: "Оюндарың үчүн тыйын", icon: "🪙", price: 0, category: "currency", reward: 500 },
-  { id: "coins-1200", name: "1 200 тыйын", detail: "Пайдалуу тыйын топтому", icon: "💰", price: 0, category: "currency", reward: 1200 },
   { id: "theme-sunset", name: "Закат Иссык-Куля", detail: "Кызгылт-көк күнүзү фону", icon: "🌅", price: 300, category: "skins", themeIndex: 1 },
   { id: "theme-winter", name: "Снежная зима", detail: "Ак тоолуу кышкы фон", icon: "❄️", price: 500, category: "skins", themeIndex: 2 },
   { id: "theme-achievement-autumn", name: "Золотая осень", detail: "5 жеңишке жеткенде ачылат", icon: "🍂", price: 0, category: "skins", themeIndex: 3, achievement: true },
   { id: "theme-achievement-night", name: "Звёздная ночь", detail: "10 оюндан кийин ачылат", icon: "🌙", price: 0, category: "skins", themeIndex: 4, achievement: true },
   { id: "theme-achievement-red", name: "Красные скалы", detail: "25 жеңишке жеткенде ачылат", icon: "🏔️", price: 0, category: "skins", themeIndex: 5, achievement: true }
->>>>>>> feature/archery-3d
 ];
 
 const iconPaths = {
@@ -261,10 +255,9 @@ function tabs(items, active, action, className = "") {
 
 function homePage() {
   return `
-<<<<<<< HEAD
     <button class="home-profile-card" data-go="profile">
-      <span class="home-avatar">${icon("user")}</span>
-      <span class="home-player-copy"><b>Новый игрок</b><small>${icon("trophy")} Рейтинг: <strong>${state.rating.toLocaleString("ru-RU")}</strong></small></span>
+      <span class="home-avatar">${state.avatar ? `<img src="${state.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : icon("user")}</span>
+      <span class="home-player-copy"><b>${displayName()}</b><small>${icon("trophy")} Рейтинг: <strong>${state.rating.toLocaleString("ru-RU")}</strong></small></span>
       <span class="home-player-crown">${icon("shield")}</span>
     </button>
     <section class="hero" aria-label="Игры кочевников в горах Тянь-Шаня">
@@ -272,19 +265,11 @@ function homePage() {
       <div class="hero-copy hero-copy-centered">
         <div class="eyebrow"><span class="eyebrow-mark"></span> ЛЕГЕНДА ТЯНЬ-ШАНЯ</div>
         <div class="hero-game-emblem">${icon("bow")}</div>
-        <h1 class="hero-title">ЖАА <span>ОЮНУ</span></h1>
+        <h1 class="hero-title">ASMAN <span>ARCHERY</span></h1>
         <p class="hero-description">Искусство меткого выстрела.<br>Твоя легенда начинается здесь.</p>
         <button class="hero-cta" data-go="duel">Начать игру <span aria-hidden="true">→</span></button>
       </div>
       <div class="hero-ornament" aria-hidden="true">${icon("mountain")}</div>
-=======
-    <section class="hero" aria-label="Тоолуу кыргыз айылы">
-      <div class="hero-sky"></div><div class="hero-stars"></div>
-      <div class="hero-mountain back"></div><div class="hero-mountain"></div><div class="hero-ground"></div>
-      <div class="hero-yurt" aria-hidden="true"></div><div class="hero-rider" aria-hidden="true">🏇</div>
-      <div class="hero-copy"><div class="eyebrow">Кайрадан кош келдиң!</div><div class="avatar-main" aria-label="Оюнчунун аватары">${state.avatar ? `<img src="${state.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : "♙"}</div><div class="hero-name">${displayName()}</div><div class="hero-level">♛ <span>Рейтинг</span><strong>${state.rating.toLocaleString("ky-KG")}</strong></div></div>
-      <div class="hero-rank-title">ASMAN ARCHERY<span>🏆 &nbsp;${state.wins} жеңиш</span></div>
->>>>>>> feature/archery-3d
     </section>
     <div class="section-heading home-section-heading"><h2>Выбери свой путь</h2><span class="section-caption">АРЕНА УЖЕ ЖДЁТ</span></div>
     <div class="home-menus home-menu-list">
@@ -299,7 +284,6 @@ function homePage() {
 
 function duelPage() {
   const modes = [
-<<<<<<< HEAD
     { id: "mountain", name: "Горное стрельбище", subtitle: "Дистанция · 38 м", art: "mountain", tag: "Ветер и движущаяся цель" },
     { id: "wind", name: "Встречный ветер", subtitle: "Дистанция · 46 м", art: "wind", tag: "Сильные порывы ветра" },
     { id: "tulpar", name: "Тулпар", subtitle: "Дистанция · 35 м", art: "horse", tag: "Быстрая движущаяся мишень" },
@@ -309,21 +293,8 @@ function duelPage() {
     <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Тренируй меткость в горах</b><p>Учитывай ветер, высоту и движение мишени. В рубеже на время цель — набрать как можно больше попаданий за 30 секунд и 30 стрел.</p></div></section>
     <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">4 ИСПЫТАНИЯ</span></div>
     <div class="game-list">${modes.map((mode, index) => `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">0${index + 1}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button gold-button" data-action="start-3d" data-value="${mode.id}">Играть</button></article>`).join("")}</div>
+    <article class="game-card"><div class="game-art">🏔️</div><div class="game-info"><h3>Asman Archery Survival</h3><p>Классический 3D-режим — стрельба с машины</p><span class="mode-tag">Зомби и взрывные стрелы</span></div><a class="small-button gold-button" href="kyrgyz-survival.html" style="text-decoration:none">Ойноо</a></article>
     <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки. Награда за завершённую игру ограничена.</p>`;
-=======
-    { name: "Жаа", subtitle: "Классика · 8 жебе", art: "🏹", tag: "Тактык жана күч" },
-  ];
-  return `${heading("Оюнду баштоо", "Күчүңдү сына")}
-    ${tabs([["online", "Онлайн"], ["solo", "Жалгыз ойноо"]], gameMode, "game-mode", "mode-toggle")}
-    <div class="section-heading"><h2>Оюн режимин танда</h2><span class="eyebrow">1–8 жебе</span></div>
-    <div class="game-list">${modes.map(mode => `<article class="game-card"><div class="game-art">${mode.art}</div><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button" data-action="start-game" data-value="${mode.name}">Ойноо</button></article>`).join("")}</div>
-    <article class="game-card"><div class="game-art">🏔️</div><div class="game-info"><h3>Asman Archery</h3><p>Үч өлчөмдүү жаа атуу оюну</p><span class="mode-tag">Жалгыз жана дуэль режимдери</span></div><a class="small-button" href="asman.html" style="text-decoration:none">Ойноо</a></article>
-    <div class="section-heading"><h2>Популярдуу оюндар</h2></div>
-    <div class="popular-grid">
-      <button class="popular-card" data-action="start-game" data-value="Жаа"><span>⚡</span><b>Тез оюн</b><small>Аз убакытта башта</small></button>
-      <button class="popular-card" data-go="tournaments"><span>🏆</span><b>Чемпионат</b><small>Байге сени күтөт</small></button>
-    </div>`;
->>>>>>> feature/archery-3d
 }
 
 function tournamentsPage() {
@@ -336,36 +307,14 @@ function tournamentsPage() {
 function tournamentDetailPage(id) {
   const tournament = tournaments.find(item => item.id === id) || tournaments[0];
   const joined = state.tournamentEntries.includes(tournament.id);
-<<<<<<< HEAD
   return `${heading("Турнир", "ПОДРОБНОСТИ")}
     <section class="detail-banner"><span class="trophy-icon">${icon(tournament.icon)}</span><div><h2>${tournament.name}</h2><p>${tournament.date} · ${tournament.status}</p><p class="prize" style="margin-top:7px">${icon("coin")} ${tournament.prize} монет</p></div></section>
     <section class="glass-card"><h3>Правила турнира</h3><ul class="rule-list"><li><span class="rule-check">✓</span>Формат дуэли один на один</li><li><span class="rule-check">✓</span>Игра до пяти побед</li><li><span class="rule-check">✓</span>Двойное выбывание: два шанса</li><li><span class="rule-check">✓</span>Нужно стабильное подключение к интернету</li></ul></section>
     <section class="glass-card"><h3>Сетка турнира</h3><div class="bracket-grid"><div class="bracket-stage"><b>Полуфинал</b><div class="bracket-match"><span>NurKamil</span><span>Beka_007</span></div><div class="bracket-match"><span>Ты</span><span>ArzatkcG</span></div></div><div class="bracket-stage"><b>Финал</b><div class="bracket-match"><span>Победитель 1</span><span>Победитель 2</span></div><small>Второй шанс</small></div><div class="bracket-stage"><b>Чемпион</b><div class="bracket-champion">${icon("trophy")}<small>Ещё не определён</small></div></div></div><p class="bracket-note">При двойном выбывании одно поражение не исключает тебя из турнира.</p></section>
-    <section class="glass-card"><h3>Призовой фонд</h3><div class="prize-grid"><div class="prize-place"><span>1</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .6).toLocaleString("ru-RU")}</b><small>1-е место</small></div><div class="prize-place"><span>2</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .3).toLocaleString("ru-RU")}</b><small>2-е место</small></div><div class="prize-place"><span>3</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .1).toLocaleString("ru-RU")}</b><small>3-е место</small></div></div></section>
+    <section class="glass-card"><h3>Призовой фонд</h3><div class="prize-grid"><div class="prize-place"><span>🥇</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .6).toLocaleString("ru-RU")}</b><small>1-е место</small></div><div class="prize-place"><span>🥈</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .3).toLocaleString("ru-RU")}</b><small>2-е место</small></div><div class="prize-place"><span>🥉</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .1).toLocaleString("ru-RU")}</b><small>3-е место</small></div></div></section>
     <button class="button gold-button full" data-action="join-tournament" data-value="${tournament.id}" ${joined ? "disabled" : ""}>${joined ? "Ты участвуешь ✓" : "Зарегистрироваться"}</button>
+    <button class="button secondary full" style="margin-top:9px" data-action="invite-friend-tournament" data-value="${tournament.id}">📣 &nbsp;Позвать друга</button>
     <button class="button secondary full" style="margin-top:9px" data-action="back">← К турнирам</button>`;
-}
-
-function rankingPage() {
-  const sorted = players.map(([, name, score]) => ({ name, score: name === "JaaPlayer" ? state.rating : score }))
-    .sort((a, b) => b.score - a.score)
-    .map((player, index) => ({ ...player, place: index + 1 }));
-  const filtered = rankingTab === "friends" ? sorted.filter(player => ["JaaPlayer", "Beka_007", "NurKamil"].includes(player.name)) : rankingTab === "regional" ? sorted.slice(0, 7) : sorted;
-  const labels = { general: "Рейтинг игроков", regional: "Лучшие игроки региона", friends: "Рейтинг друзей" };
-  return `${heading("Рейтинг", labels[rankingTab])}
-    ${tabs([["general", "Общий"], ["regional", "Регион"], ["friends", "Друзья"]], rankingTab, "ranking-tab")}
-    <div class="rank-list">${filtered.map(({ place, name, score }) => {
-      const current = name === "JaaPlayer";
-      return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${place}</span><span class="rank-face">${icon(current ? "user" : "user")}</span><span class="rank-name">${name}${current ? '<span class="you-tag">ТЫ</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ru-RU")}</span></div>`;
-=======
-  return `${heading("Турнирге кошулуу", "🏆")}
-    <section class="detail-banner"><span class="trophy-icon">${tournament.icon}</span><div><h2>${tournament.name}</h2><p>${tournament.date} · ${tournament.status}</p><p class="prize" style="margin-top:7px">◉ ${tournament.prize} тыйын</p></div></section>
-    <section class="glass-card"><h3>Турнирдин эрежелери</h3><ul class="rule-list"><li><span class="rule-check">✓</span>1ге 1 форматында беттеш</li><li><span class="rule-check">✓</span>5 жеңишке чейин ойно</li><li><span class="rule-check">✓</span>Double Elimination — эки мүмкүнчүлүк</li><li><span class="rule-check">✓</span>Туруктуу интернет байланышы керек</li></ul></section>
-    <section class="glass-card"><h3>Турнирдин тору</h3><div class="bracket-grid"><div class="bracket-stage"><b>Жарым финал</b><div class="bracket-match"><span>NurKamil</span><span>Beka_007</span></div><div class="bracket-match"><span>Сен</span><span>ArzatkcG</span></div></div><div class="bracket-stage"><b>Финал</b><div class="bracket-match"><span>Жеңүүчү 1</span><span>Жеңүүчү 2</span></div><small>Кайра мүмкүнчүлүк</small></div><div class="bracket-stage"><b>Чемпион</b><div class="bracket-champion">🏆<small>Аныктала элек</small></div></div></div><p class="bracket-note">Double Elimination: бир беттештен жеңилсең да, кайра таймашууга мүмкүнчүлүк бар.</p></section>
-    <section class="glass-card"><h3>Байге фонду</h3><div class="prize-grid"><div class="prize-place"><span>🥇</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .6).toLocaleString("ky-KG")}</b><small>1-орун</small></div><div class="prize-place"><span>🥈</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .3).toLocaleString("ky-KG")}</b><small>2-орун</small></div><div class="prize-place"><span>🥉</span><b>${Math.round(Number(tournament.prize.replaceAll(" ", "")) * .1).toLocaleString("ky-KG")}</b><small>3-орун</small></div></div></section>
-    <button class="button gold-button full" data-action="join-tournament" data-value="${tournament.id}" ${joined ? "disabled" : ""}>${joined ? "Катталдың ✓" : "Турнирге катталуу"}</button>
-    <button class="button secondary full" style="margin-top:9px" data-action="invite-friend-tournament" data-value="${tournament.id}">📣 &nbsp;Досуңду чакыруу</button>
-    <button class="button secondary full" style="margin-top:9px" data-action="back">← Турнирлерге кайтуу</button>`;
 }
 
 function rankingPage() {
@@ -375,65 +324,43 @@ function rankingPage() {
   const sorted = [...rows, me].sort((a, b) => b.score - a.score).map((p, i) => ({ ...p, place: i + 1 }));
   const friendNames = friendsCache.filter(f => f.relation === "accepted").map(f => f.nickname || f.username);
   const filtered = rankingTab === "friends" ? sorted.filter(p => p.current || friendNames.includes(p.name)) : rankingTab === "regional" ? sorted.slice(0, 7) : sorted;
-  const labels = { general: "Жалпы рейтинг", regional: "Аймактык рейтинг", friends: "Достордун рейтинги" };
+  const labels = { general: "Рейтинг игроков", regional: "Лучшие игроки региона", friends: "Рейтинг друзей" };
   return `${heading("Рейтинг", labels[rankingTab])}
-    ${tabs([["general", "Жалпы"], ["regional", "Аймактык"], ["friends", "Достор"]], rankingTab, "ranking-tab")}
+    ${tabs([["general", "Общий"], ["regional", "Регион"], ["friends", "Друзья"]], rankingTab, "ranking-tab")}
     <div class="rank-list">${filtered.map(({ place, name, score, avatar, current }) => {
       const medal = Number(place) <= 3 ? ["🥇", "🥈", "🥉"][Number(place) - 1] : place;
-      const face = avatar ? `<img class="rank-face" src="${avatar}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">` : `<span class="rank-face">${current ? "♙" : ["🧑", "👩", "👨"][Number(place) % 3]}</span>`;
-      return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${medal}</span>${face}<span class="rank-name">${name}${current ? '<span class="you-tag">СЕН</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ky-KG")}</span></div>`;
->>>>>>> feature/archery-3d
+      const face = avatar ? `<img class="rank-face" src="${avatar}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">` : `<span class="rank-face">${current ? icon("user") : icon("user")}</span>`;
+      return `<div class="rank-row${current ? " current" : ""}"><span class="rank-pos${Number(place) <= 3 ? " medal" : ""}">${medal}</span>${face}<span class="rank-name">${name}${current ? '<span class="you-tag">ТЫ</span>' : ""}</span><span class="rank-score"><b>★</b>${score.toLocaleString("ru-RU")}</span></div>`;
     }).join("")}</div>`;
 }
 
 function shopPage() {
   const visible = shopTab === "all" ? shopItems : shopItems.filter(item => item.category === shopTab);
-<<<<<<< HEAD
   return `${heading("Мастерская", "АРТЕФАКТЫ КОЧЕВНИКОВ")}
-    <section class="shop-banner"><div><span class="eyebrow">СОБЕРИ СВОЙ ОБРАЗ</span><h2>Снаряжение<br>с характером</h2><p>Открывай узоры и настраивай снаряжение для стрельбы.</p></div>${icon("bow")}</section>
+    <section class="shop-banner"><div><span class="eyebrow">СОБЕРИ СВОЙ ОБРАЗ</span><h2>Снаряжение<br>с характером</h2><p>Открывай узоры, фоны и настраивай снаряжение для стрельбы.</p></div>${icon("bow")}</section>
     ${tabs([["all", "Всё"], ["skins", "Скины"], ["packs", "Наборы"], ["currency", "Монеты"]], shopTab, "shop-tab")}
     <div class="shop-grid">${visible.map(item => {
-      const owned = state.ownedItems.includes(item.id);
+      const themeOwned = item.themeIndex !== undefined && Array.isArray(state.ownedThemes) && state.ownedThemes.includes(item.themeIndex);
+      const owned = state.ownedItems.includes(item.id) || themeOwned;
       const equipped = item.slotLabel && state[item.slotLabel] === item.id;
-      const actionLabel = item.reward ? "Скоро" : equipped ? "Надето" : item.slotLabel && owned ? "Надеть" : owned ? "Куплено" : "Купить";
-      return `<article class="shop-grid-card"><div class="item-art item-art-${item.icon}">${icon(item.icon)}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${item.reward ? "Скоро" : owned ? "Открыто" : `${icon("coin")} ${item.price}`}</span><button class="small-button${equipped || owned && !item.slotLabel ? " secondary" : ""}" data-action="buy" data-value="${item.id}" ${equipped || owned && !item.slotLabel || item.reward ? "disabled" : ""}>${actionLabel}</button></div></article>`;
+      const priceLabel = item.themeIndex !== undefined ? (item.achievement ? "Жетишкендик" : item.reward ? "Белек" : `${icon("coin")} ${item.price}`) : item.reward ? "Скоро" : owned ? "Открыто" : `${icon("coin")} ${item.price}`;
+      const actionLabel = item.reward && item.themeIndex === undefined ? "Скоро" : equipped ? "Надето" : item.slotLabel && owned ? "Надеть" : owned ? "Открыто ✓" : "Купить";
+      return `<article class="shop-grid-card"><div class="item-art item-art-${item.icon}">${icon(item.icon)}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${priceLabel}</span><button class="small-button${equipped || owned && !item.slotLabel ? " secondary" : ""}" data-action="buy" data-value="${item.id}" ${equipped || owned && !item.slotLabel || item.reward && item.themeIndex === undefined ? "disabled" : ""}>${actionLabel}</button></div></article>`;
     }).join("")}</div>
     <p class="page-kicker shop-note">Наборы монет скоро появятся в магазине.</p>`;
-=======
-  return `${heading("Магазин", "Жаңа көрк кош")}
-    ${tabs([["all", "Баары"], ["skins", "Скиндер"], ["packs", "Пакеттер"], ["currency", "Валюта"]], shopTab, "shop-tab")}
-    <div class="shop-grid">${visible.map(item => {
-      const owned = item.themeIndex !== undefined && Array.isArray(state.ownedThemes) && state.ownedThemes.includes(item.themeIndex);
-      const label = item.themeIndex !== undefined ? (owned ? "Ачылган ✓" : item.achievement ? "Жетишкендик" : "Сатып алуу") : (item.reward ? "Алуу" : "Сатып алуу");
-      const price = item.themeIndex !== undefined ? (item.achievement ? "Жетишкендик" : `◉ ${item.price}`) : (item.reward ? "Белек" : `◉ ${item.price}`);
-      return `<article class="shop-grid-card"><div class="item-art">${item.icon}</div><h3>${item.name}</h3><p>${item.detail}</p><div class="shop-card-bottom"><span class="shop-price">${price}</span><button class="small-button ${owned ? "secondary" : ""}" data-action="buy" data-value="${item.id}" ${owned ? "disabled" : ""}>${label}</button></div></article>`;
-    }).join("")}</div>
-    <p class="page-kicker" style="margin:12px 2px">Тыйын топтомдорун сатып алуу жакында ачылат.</p>`;
->>>>>>> feature/archery-3d
 }
 
 function profilePage() {
   const winRate = state.games ? Math.round((state.wins / state.games) * 100) : 0;
-<<<<<<< HEAD
+  const avatarHtml = state.avatar ? `<img class="profile-avatar" src="${state.avatar}" alt="Аватар" style="object-fit:cover">` : `<div class="profile-avatar">${icon("user")}</div>`;
   return `${heading("Профиль", "ПУТЬ СТРЕЛКА")}
-    <section class="profile-card"><div class="profile-avatar">${icon("user")}</div><div class="profile-head"><h2>JaaPlayer</h2><p>ID 012546 · Бишкек</p><span class="profile-badge">${icon("shield")} Стрелок степи</span></div><button class="chat-button" data-action="edit-profile" aria-label="Изменить профиль">${icon("edit")}</button></section>
+    <section class="profile-card">${avatarHtml}<div class="profile-head"><h2>${displayName()}</h2><p>ID ${state.uid || "012546"}${state.city ? " · " + state.city : ""}</p><span class="profile-badge">${icon("shield")} Стрелок степи</span></div><button class="chat-button" data-action="edit-profile" aria-label="Изменить профиль">${icon("edit")}</button></section>
     <div class="profile-stats"><div class="profile-stat"><b>${state.rating.toLocaleString("ru-RU")}</b><small>Рейтинг</small></div><div class="profile-stat"><b>${state.wins}</b><small>Победы</small></div><div class="profile-stat"><b>${state.tournaments}</b><small>Турниры</small></div></div>
     ${tabs([["stats", "Статистика"], ["settings", "Настройки"]], profileTab, "profile-tab")}
     ${profileTab === "stats"
       ? `<section class="glass-card"><h3>Твоя статистика</h3><div class="stat-list"><div class="stat-row"><span>${icon("clock")} Время в игре</span><b>${Math.floor(state.games * 4.5 / 60)} ч ${Math.round(state.games * 4.5 % 60)} мин</b></div><div class="stat-row"><span>${icon("chart")} Сыграно раундов</span><b>${state.games}</b></div><div class="stat-row"><span>${icon("trophy")} Доля побед</span><b>${winRate}%</b></div><div class="stat-row"><span>${icon("target")} Лучший результат</span><b>${state.bestScore} очков</b></div></div></section>`
-      : `<section class="glass-card"><h3>Настройки игры</h3><div class="stat-list"><div class="stat-row"><span>Звуковые эффекты</span><button class="small-button ${state.soundEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="soundEnabled">${state.soundEnabled ? "Включены" : "Выключены"}</button></div><div class="stat-row"><span>Уведомления</span><button class="small-button ${state.notificationsEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="notificationsEnabled">${state.notificationsEnabled ? "Включены" : "Выключены"}</button></div><div class="stat-row"><span>ID игрока</span><b>012546</b></div></div></section>`}
+      : `<section class="glass-card"><h3>Настройки игры</h3><div class="stat-list"><div class="stat-row"><span>Звуковые эффекты</span><button class="small-button ${state.soundEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="soundEnabled">${state.soundEnabled ? "Включены" : "Выключены"}</button></div><div class="stat-row"><span>Уведомления</span><button class="small-button ${state.notificationsEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="notificationsEnabled">${state.notificationsEnabled ? "Включены" : "Выключены"}</button></div><div class="stat-row"><span>ID игрока</span><b>${state.uid || "012546"}</b></div></div></section>`}
     <div class="profile-actions"><button class="button secondary" data-action="settings">${icon("settings")} Настройки</button><button class="button secondary" data-action="logout">Выйти ↗</button></div>`;
-=======
-  const avatarHtml = state.avatar ? `<img class="profile-avatar" src="${state.avatar}" alt="Аватар">` : `<div class="profile-avatar">♙</div>`;
-  return `${heading("Профиль", "Оюнчу")}
-    <section class="profile-card">${avatarHtml}<div class="profile-head"><h2>${displayName()}</h2><p>UID: ${state.uid || "——"}${state.city ? " · " + state.city : ""}</p><span class="profile-badge">♛ &nbsp;Жаа чебери</span></div><button class="chat-button" data-action="edit-profile" aria-label="Профилди өзгөртүү">✎</button></section>
-    <div class="profile-stats"><div class="profile-stat"><b>${state.rating.toLocaleString("ky-KG")}</b><small>Рейтинг</small></div><div class="profile-stat"><b>${state.wins}</b><small>Жеңиштер</small></div><div class="profile-stat"><b>${state.tournaments}</b><small>Турнирлер</small></div></div>
-    ${tabs([["stats", "Статистика"], ["settings", "Жөндөөлөр"]], profileTab, "profile-tab")}
-    ${profileTab === "stats"
-      ? `<section class="glass-card"><h3>Оюндагы көрсөткүчтөр</h3><div class="stat-list"><div class="stat-row"><span>◷ &nbsp;Оюн убактысы</span><b>${Math.floor(state.games * 4.5 / 60)} саат ${Math.round(state.games * 4.5 % 60)} мүн</b></div><div class="stat-row"><span>◎ &nbsp;Оюндардын саны</span><b>${state.games}</b></div><div class="stat-row"><span>♛ &nbsp;Жеңиш пайызы</span><b>${winRate}%</b></div><div class="stat-row"><span>🎯 &nbsp;Эң жакшы натыйжа</span><b>${state.bestScore} упай</b></div></div></section>`
-      : `<section class="glass-card"><h3>Оюндун жөндөөлөрү</h3><div class="stat-list"><div class="stat-row"><span>🔊 &nbsp;Үн эффекттери</span><button class="small-button ${state.soundEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="soundEnabled">${state.soundEnabled ? "Күйүк" : "Өчүк"}</button></div><div class="stat-row"><span>♧ &nbsp;Билдирмелер</span><button class="small-button ${state.notificationsEnabled ? "" : "secondary"}" data-action="toggle-pref" data-value="notificationsEnabled">${state.notificationsEnabled ? "Күйүк" : "Өчүк"}</button></div><div class="stat-row"><span>🪪 &nbsp;Оюнчу ID</span><b>${state.uid || "——"}</b></div></div></section>`}
-    <div class="profile-actions"><button class="button secondary" data-action="settings">⚙ Жөндөөлөр</button><button class="button secondary" data-action="logout">Чыгуу ↗</button></div>`;
->>>>>>> feature/archery-3d
 }
 
 function friendAvatar(f, size = "") {
@@ -453,25 +380,18 @@ function escapeHtml(value) {
 function friendsPage() {
   let content;
   if (friendsTab === "friends") {
-<<<<<<< HEAD
-    content = `<div class="friend-list">${friends.map(friend => `<div class="friend-row"><span class="friend-avatar">${icon("user")}</span><span class="friend-meta"><b>${friend.name}</b><small>ID ${friend.id} · ${friend.online ? "В сети" : "Не в сети"}</small></span><span class="friend-status${friend.online ? "" : " offline"}" aria-label="${friend.online ? "В сети" : "Не в сети"}"></span><button class="chat-button" data-action="open-chat" data-value="${friend.name}" aria-label="Открыть чат с игроком ${friend.name}">${icon("users")}</button></div>`).join("")}</div><section class="friend-invite"><h3>Зови друзей в игру</h3><p>Соберите команду и испытайте себя в турнирах.</p><button class="button" data-action="invite">${icon("users")} Пригласить</button></section>`;
-  } else if (friendsTab === "invite") {
-    content = `<section class="friend-invite" style="margin-top:0"><h3>Пригласи друга</h3><p>Поделись приглашением и выходите на стрельбище вместе.</p><button class="button full" data-action="invite">${icon("users")} Поделиться приглашением</button></section><div class="section-heading"><h2>Твой код игрока</h2></div><div class="notice">Твой ID: <b>012546</b><br>Отправь его другу, чтобы он нашёл тебя в игре.</div>`;
-  } else {
-    content = `<section class="glass-card"><h3>Последние сообщения</h3><div class="chat-preview"><div class="chat-bubble">NurKamil<br>Сыграем вместе в турнире сегодня?<span class="chat-time">14:32</span></div><div class="chat-bubble mine">Да, я готов.<span class="chat-time">14:34</span></div><div class="chat-bubble">Beka_007<br>Новый игровой режим очень интересный.<span class="chat-time">Вчера</span></div></div></section><button class="button full" data-action="open-chat" data-value="NurKamil">${icon("users")} Написать NurKamil</button>`;
-=======
     if (friendsSubTab === "search") {
-      content = `<section class="glass-card"><h3>Оюнчу тапуу</h3><p class="page-kicker">ID (6 цифр) же ат (логин) боюнча издеп, достукка кош.</p>
-        <div class="search-row"><input id="playerQuery" placeholder="ID же ат…" autocomplete="off"><button class="small-button gold-button" data-action="search-players">Издөө</button></div>
+      content = `<section class="glass-card"><h3>Найти игрока</h3><p class="page-kicker">Ищи по ID (6 цифр) или имени (логину) и добавляй в друзья.</p>
+        <div class="search-row"><input id="playerQuery" placeholder="ID или имя…" autocomplete="off"><button class="small-button gold-button" data-action="search-players">Найти</button></div>
         <div id="searchResults">${searchResults.map(p => {
           const rel = p.relation;
-          const btn = rel === "accepted" ? `<button class="small-button secondary" disabled>Досуң</button>`
-            : rel === "pending_out" ? `<button class="small-button secondary" disabled>Жөнөтүлдү…</button>`
-            : rel === "pending_in" ? `<button class="small-button gold-button" data-action="add-friend" data-value="${p.id}">Кабыл алуу</button>`
-            : `<button class="small-button gold-button" data-action="add-friend" data-value="${p.id}">+ Достук</button>`;
-          return `<div class="friend-row">${friendAvatar(p)}<span class="friend-meta"><b>${p.nickname || p.username}</b><small>ID ${p.uid || "——"} · ★ ${p.rating.toLocaleString("ky-KG")}</small></span>${btn}</div>`;
+          const btn = rel === "accepted" ? `<button class="small-button secondary" disabled>Друг</button>`
+            : rel === "pending_out" ? `<button class="small-button secondary" disabled>Отправлено…</button>`
+            : rel === "pending_in" ? `<button class="small-button gold-button" data-action="add-friend" data-value="${p.id}">Принять</button>`
+            : `<button class="small-button gold-button" data-action="add-friend" data-value="${p.id}">+ В друзья</button>`;
+          return `<div class="friend-row">${friendAvatar(p)}<span class="friend-meta"><b>${p.nickname || p.username}</b><small>ID ${p.uid || "——"} · ★ ${p.rating.toLocaleString("ru-RU")}</small></span>${btn}</div>`;
         }).join("")}</div></section>
-        <button class="button secondary full" style="margin-top:9px" data-action="friends-sub" data-value="list">← Достордун тизмеси</button>`;
+        <button class="button secondary full" style="margin-top:9px" data-action="friends-sub" data-value="list">← К списку друзей</button>`;
     } else {
       const incoming = friendsCache.filter(f => f.relation === "pending_in");
       const list = friendsCache.filter(f => f.relation === "accepted");
@@ -481,18 +401,18 @@ function friendsPage() {
           const name = escapeHtml(result.nickname || result.username);
           const mode = escapeHtml(result.mode);
           const playedAt = new Date(result.created_at).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
-          return `<div class="friend-row">${friendAvatar(result)}<span class="friend-meta"><b>${name}</b><small>${mode} · ${playedAt}</small></span><strong>${Number(result.score)} уп.</strong></div>`;
+          return `<div class="friend-row">${friendAvatar(result)}<span class="friend-meta"><b>${name}</b><small>${mode} · ${playedAt}</small></span><strong>${Number(result.score)} очк.</strong></div>`;
         }).join("")
-        : `<div class="empty-state"><span>🏹</span>Достор азырынча оюн жыйынтыгын бөлүшө элек.</div>`;
-      content = `${incoming.length ? `<section class="glass-card"><h3>Достук сунуштары (${incoming.length})</h3>${incoming.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Достукка сурады</small></span><button class="small-button gold-button" data-action="add-friend" data-value="${f.id}">Кабыл алуу</button></div>`).join("")}</section>` : ""}
-        <div class="friend-list">${list.length ? list.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>ID ${f.uid || "——"} · ★ ${(f.rating || 0).toLocaleString("ky-KG")}</small></span><button class="small-button" data-action="open-chat" data-value="${f.id}" aria-label="Чат">💬</button><button class="chat-button danger" data-action="remove-friend" data-value="${f.id}" aria-label="Өчүрүү">✕</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Достор азыр жок. Издөө аркылуу кош!</div>`}</div>
-        <section class="glass-card"><h3>Акыркы оюн жыйынтыктары</h3>${recentResults}</section>
-        ${out.length ? `<section class="glass-card"><h3>Жөнөтүлгөн сунуштар</h3>${out.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Жооп күтүлүүдө…</small></span></div>`).join("")}</section>` : ""}
-        <button class="button full" data-action="friends-sub" data-value="search">🔍 &nbsp;Оюнчу тапуу (ID же ат боюнча)</button>
-        <section class="friend-invite"><h3>Досуңду оюнга чакыр!</h3><p>Досторуң менен бир команда болуп, турнирлерде жеңишке жет.</p><button class="button" data-action="invite">♡ &nbsp;Чакыруу</button></section>`;
+        : `<div class="empty-state"><span>🏹</span>Друзья пока не делились результатами.</div>`;
+      content = `${incoming.length ? `<section class="glass-card"><h3>Заявки в друзья (${incoming.length})</h3>${incoming.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Хочет добавить тебя</small></span><button class="small-button gold-button" data-action="add-friend" data-value="${f.id}">Принять</button></div>`).join("")}</section>` : ""}
+        <div class="friend-list">${list.length ? list.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>ID ${f.uid || "——"} · ★ ${(f.rating || 0).toLocaleString("ru-RU")}</small></span><button class="small-button" data-action="open-chat" data-value="${f.id}" aria-label="Чат">💬</button><button class="chat-button danger" data-action="remove-friend" data-value="${f.id}" aria-label="Удалить">✕</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Пока нет друзей. Добавь через поиск!</div>`}</div>
+        <section class="glass-card"><h3>Последние результаты</h3>${recentResults}</section>
+        ${out.length ? `<section class="glass-card"><h3>Отправленные заявки</h3>${out.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Ожидает ответа…</small></span></div>`).join("")}</section>` : ""}
+        <button class="button full" data-action="friends-sub" data-value="search">🔍 &nbsp;Найти игрока (по ID или имени)</button>
+        <section class="friend-invite"><h3>Зови друзей в игру</h3><p>Соберите команду и испытайте себя в турнирах.</p><button class="button" data-action="invite">♡ &nbsp;Пригласить</button></section>`;
     }
   } else if (friendsTab === "invite") {
-    content = `<section class="friend-invite" style="margin-top:0"><h3>Досуңду чакыр</h3><p>Чакыруу шилтемесин бөлүшүп, досуң менен жаа ойноп башта!</p><button class="button full" data-action="invite">♡ &nbsp;Чакыруу шилтемесин бөлүшүү</button></section><div class="section-heading"><h2>Досторуңдун коду</h2></div><div class="notice">Сенин оюнчу ID: <b>${state.uid || "——"}</b><br>Досуңду чакырыш үчүн ID номериңди жөнөт. Ал өзү бул ID менен сени тапып, достукка кошот.</div>`;
+    content = `<section class="friend-invite" style="margin-top:0"><h3>Пригласи друга</h3><p>Поделись приглашением и выходите на стрельбище вместе.</p><button class="button full" data-action="invite">♡ &nbsp;Поделиться приглашением</button></section><div class="section-heading"><h2>Твой код игрока</h2></div><div class="notice">Твой ID: <b>${state.uid || "——"}</b><br>Отправь его другу, чтобы он нашёл тебя в игре.</div>`;
   } else if (friendsTab === "chat" && activeChatPeer) {
     const peer = friendsCache.find(f => f.id === activeChatPeer) || { nickname: "Чат", avatar: "" };
     const msgs = chatMessagesCache.map(m => {
@@ -500,13 +420,12 @@ function friendsPage() {
       return `<div class="chat-bubble${mine ? " mine" : ""}">${m.sender_name && !mine ? `<b>${m.sender_name}</b><br>` : ""}${m.text}<span class="chat-time">${new Date(m.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</span></div>`;
     }).join("");
     content = `<div class="chat-header">${friendAvatar(peer)}<b>${peer.nickname || peer.username}</b></div>
-      <div class="chat-box" id="chatBox">${msgs || '<div class="empty-state"><span>💬</span>Биринчи билдирүүңдү жөнөт!</div>'}</div>
-      <div class="chat-inputrow"><input id="chatInput" placeholder="Билдирүү жаз…" autocomplete="off"><button class="small-button gold-button" data-action="send-chat">➤</button></div>
-      <button class="button secondary full" style="margin-top:9px" data-action="back-to-friends">← Досторго кайтуу</button>`;
+      <div class="chat-box" id="chatBox">${msgs || '<div class="empty-state"><span>💬</span>Отправь первое сообщение!</div>'}</div>
+      <div class="chat-inputrow"><input id="chatInput" placeholder="Напиши сообщение…" autocomplete="off"><button class="small-button gold-button" data-action="send-chat">➤</button></div>
+      <button class="button secondary full" style="margin-top:9px" data-action="back-to-friends">← К друзьям</button>`;
   } else {
     const withChat = friendsCache.filter(f => f.relation === "accepted");
-    content = `<section class="glass-card"><h3>Досторуң менен сүйлөш</h3>${withChat.length ? withChat.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b></span><button class="small-button gold-button" data-action="open-chat" data-value="${f.id}">💬 Ачуу</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Достор жок — алгач достукка кош.</div>`}</section>`;
->>>>>>> feature/archery-3d
+    content = `<section class="glass-card"><h3>Переписка с друзьями</h3>${withChat.length ? withChat.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b></span><button class="small-button gold-button" data-action="open-chat" data-value="${f.id}">💬 Открыть</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Нет друзей — сначала добавь их в друзья.</div>`}</section>`;
   }
   return `${heading("Друзья", "ИГРАЙТЕ ВМЕСТЕ")}
     ${tabs([["friends", "Друзья"], ["invite", "Пригласить"], ["chat", "Сообщения"]], friendsTab, "friends-tab")}
@@ -806,7 +725,6 @@ function shootAt(x, y) {
 async function buyItem(id) {
   const item = shopItems.find(entry => entry.id === id);
   if (!item) return;
-<<<<<<< HEAD
   if (item.reward) {
     showToast("Покупка монет скоро станет доступна.");
     return;
@@ -819,45 +737,37 @@ async function buyItem(id) {
     render("shop");
     return;
   }
-  if (state.coins < item.price) {
-    showToast("Недостаточно монет. Побеждай в игре или забери ежедневную награду.");
-    return;
-=======
-  if (item.reward) { showToast("Тыйын топтомдору азырынча жеткиликтүү эмес."); return; }
-
   if (item.themeIndex !== undefined) {
     const owned = Array.isArray(state.ownedThemes) && state.ownedThemes.includes(item.themeIndex);
-    if (owned) { showToast(`${item.name} буга чейин ачылган.`); return; }
+    if (owned) { showToast(`${item.name} уже открыто.`); return; }
     if (item.achievement) { showToast(`${item.detail}`); return; }
     const token = localStorage.getItem("jaa-api-token") || "";
     if (token) {
       try {
         const response = await fetch("/api/themes/purchase", { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token}, body:JSON.stringify({ themeId:item.themeIndex }) });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Сатып алуу катасы");
+        if (!response.ok) throw new Error(data.error || "Ошибка покупки");
         Object.assign(state, data.profile); saveState();
         try { localStorage.setItem("jaa-theme-state", JSON.stringify({ owned:state.ownedThemes, selectedTheme:data.profile.selectedTheme })); } catch {}
-        showToast(`${item.name} ачылды!`); render("shop"); return;
+        showToast(`${item.name} открыто!`); render("shop"); return;
       } catch (error) { showToast(error.message); return; }
     }
->>>>>>> feature/archery-3d
   }
 
-  if (state.coins < item.price) { showToast("Тыйын жетишсиз. Оюнда жеңишке жет же күндөлүк белекти ал!"); return; }
+  if (state.coins < item.price) {
+    showToast("Недостаточно монет. Побеждай в игре или забери ежедневную награду.");
+    return;
+  }
   state.coins -= item.price;
-<<<<<<< HEAD
   state.ownedItems.push(item.id);
   if (item.slotLabel) state[item.slotLabel] = item.id;
-  saveState();
-  showToast(item.slotLabel ? `${item.name}: скин открыт и надет.` : `${item.name}: покупка завершена.`);
-  render("shop");
-=======
   if (item.themeIndex !== undefined) {
     state.ownedThemes = Array.isArray(state.ownedThemes) ? [...new Set([...state.ownedThemes,item.themeIndex])] : [0,item.themeIndex];
     try { localStorage.setItem("jaa-theme-state", JSON.stringify({ owned:state.ownedThemes, selectedTheme:item.themeIndex })); } catch {}
   }
-  saveState(); showToast(`${item.name} сатып алынды!`); render("shop");
->>>>>>> feature/archery-3d
+  saveState();
+  showToast(item.slotLabel ? `${item.name}: скин открыт и надет.` : `${item.name}: покупка завершена.`);
+  render("shop");
 }
 
 app.addEventListener("pointerdown", event => {
@@ -939,12 +849,8 @@ document.addEventListener("click", async event => {
       state.giftClaimed = true;
       state.coins += 5;
       saveState();
-<<<<<<< HEAD
+      pushLocalNotification("gift", "Ежедневная награда 🎁", "+5 монет уже твои!", "shop");
       showToast("Ежедневная награда получена: +5 монет.");
-=======
-      pushLocalNotification("gift", "Күндөлүк белек 🎁", "+50 тыйын алдың!", "shop");
-      showToast("Күндөлүк белегиң: +50 тыйын! 🎁");
->>>>>>> feature/archery-3d
       render("home");
     }
   } else if (action === "buy") {
@@ -957,12 +863,8 @@ document.addEventListener("click", async event => {
       state.tournamentEntries.push(value);
       state.tournaments += 1;
       saveState();
-<<<<<<< HEAD
+      pushLocalNotification("tournament", "Ты в турнире 🏆", `${tournaments.find(item => item.id === value)?.name || "Турнир"} — ты участник!`, "tournaments");
       showToast("Ты зарегистрирован в турнире.");
-=======
-      pushLocalNotification("tournament", "Катталуу түзүлдү 🏆", `${tournaments.find(item => item.id === value)?.name || "Турнир"} — сен катышуучусуң!`, "tournaments");
-      showToast("Турнирге ийгиликтүү катталдың! 🏆");
->>>>>>> feature/archery-3d
       render("tournament-detail");
     }
   } else if (action === "start-game") {
@@ -977,15 +879,9 @@ document.addEventListener("click", async event => {
     round.finalized = true;
     const finalScore = round.score;
     state.games += 1;
-<<<<<<< HEAD
-    state.bestScore = Math.max(state.bestScore, round.score);
-    if (round.score > 25) {
-      const reward = Math.min(5, Math.max(1, Math.round(round.score / 20)));
-=======
     state.bestScore = Math.max(state.bestScore, finalScore);
     if (finalScore > 25) {
       const reward = Math.max(12, Math.round(finalScore / 5));
->>>>>>> feature/archery-3d
       state.coins += reward;
       state.wins += 1;
       state.rating += 20 + Math.round(finalScore / 10);
@@ -1006,19 +902,11 @@ document.addEventListener("click", async event => {
     render("duel");
   } else if (action === "invite") {
     try {
-<<<<<<< HEAD
-      if (navigator.share) await navigator.share({ title: "ЖАА ОЮНУ", text: "Сыграем вместе в игру о стрельбе из лука? Мой ID: 012546" });
+      if (navigator.share) await navigator.share({ title: "Asman Archery", text: "Сыграем вместе в игру о стрельбе из лука? Мой ID: 012546" });
       else if (navigator.clipboard) {
-        await navigator.clipboard.writeText("ЖАА ОЮНУ — сыграем вместе в игру о стрельбе из лука! Мой ID: 012546");
-        showToast("Приглашение скопировано.");
+        await navigator.clipboard.writeText("Asman Archery — сыграем вместе в игру о стрельбе из лука! Мой ID: 012546");
+        showToast("Приглашение скопировано. 📋");
       } else showToast("Мой ID игрока: 012546");
-=======
-      if (navigator.share) await navigator.share({ title: "Asman Archery", text: "Достор менен жаа атуу оюнун ойнойлу! Менин оюнчу ID: 012546" });
-      else if (navigator.clipboard) {
-        await navigator.clipboard.writeText("Asman Archery — Достор менен жаа атуу оюнун ойнойлу! Менин ID: 012546");
-        showToast("Чакыруу шилтемеси көчүрүлдү! 📋");
-      } else showToast("Менин оюнчу ID: 012546");
->>>>>>> feature/archery-3d
     } catch (error) {
       if (error.name !== "AbortError") showToast("Не удалось отправить приглашение. Попробуй ещё раз.");
     }
@@ -1026,21 +914,6 @@ document.addEventListener("click", async event => {
     activeChatPeer = Number(value);
     friendsTab = "chat";
     render("friends");
-<<<<<<< HEAD
-    showToast(`Открыт чат с игроком ${value}.`);
-  } else if (action === "edit-profile") {
-    showToast("Редактирование профиля скоро появится.");
-  } else if (action === "logout") {
-    showToast("Выход из аккаунта скоро появится.");
-  } else if (action === "notifications") {
-    if (!state.notificationsEnabled) {
-      showToast("Уведомления отключены в настройках.");
-    } else {
-      state.seenNotifications = true;
-      saveState();
-      showToast("Новых уведомлений нет. Продолжай игру!");
-    }
-=======
     loadChat(activeChatPeer);
   } else if (action === "send-chat") {
     sendChatMessage();
@@ -1059,26 +932,26 @@ document.addEventListener("click", async event => {
     try {
       const data = await apiCall("/api/players/search?q=" + encodeURIComponent(q));
       searchResults = data.players || [];
-      if (!searchResults.length) showToast("Табылган жок. ID же атты текшер.");
+      if (!searchResults.length) showToast("Ничего не найдено. Проверь ID или имя.");
       render("friends");
     } catch (error) { showToast(error.message); }
   } else if (action === "add-friend") {
     try {
       const data = await apiCall("/api/friends", { method: "POST", body: JSON.stringify({ targetId: Number(value) }) });
-      showToast(data.status === "accepted" ? "Достук кабыл алынды! ♡" : data.status === "pending" ? "Достук суранычы жөнөтүлдү! ♡" : "Досуң буга чейин эле.");
+      showToast(data.status === "accepted" ? "Дружба принята! ♡" : data.status === "pending" ? "Заявка отправлена! ♡" : "Уже друзья.");
       await refreshSocial();
       render("friends");
     } catch (error) { showToast(error.message); }
   } else if (action === "remove-friend") {
     try {
       await apiCall("/api/friends", { method: "DELETE", body: JSON.stringify({ targetId: Number(value) }) });
-      showToast("Достордон өчүрүлдү.");
+      showToast("Удалён из друзей.");
       await refreshSocial();
       render("friends");
     } catch (error) { showToast(error.message); }
   } else if (action === "logout") {
     localStorage.removeItem("jaa-api-token");
-    showToast("Аккаунттан чыктың. Кайра кире аласың.");
+    showToast("Вы вышли из аккаунта. Можно войти снова.");
     location.reload();
   } else if (action === "notifications") {
     await refreshSocial();
@@ -1086,7 +959,7 @@ document.addEventListener("click", async event => {
   } else if (action === "invite-friend-tournament") {
     // приглашение друга на турнир
     const accepted = friendsCache.filter(f => f.relation === "accepted");
-    if (!accepted.length) { showToast("Алгач достукка кош!"); return; }
+    if (!accepted.length) { showToast("Сначала добавь друзей!"); return; }
     const t = tournaments.find(item => item.id === (value || render.detailId)) || tournaments[0];
     const drawer = document.getElementById("notifDrawer");
     drawer?.remove();
@@ -1094,7 +967,7 @@ document.addEventListener("click", async event => {
     picker.id = "profileEditor";
     picker.innerHTML = `
       <div class="notif-backdrop" data-close-picker></div>
-      <div class="notif-sheet"><div class="notif-head"><b>Кимди чакырам?</b><button class="small-button secondary" data-close-picker>Жабуу</button></div>
+      <div class="notif-sheet"><div class="notif-head"><b>Кого позвать?</b><button class="small-button secondary" data-close-picker>Закрыть</button></div>
       <div class="notif-list">${accepted.map(f => `<div class="notif-item" data-invite-peer="${f.id}"><span class="notif-ico">${f.avatar ? `<img class="friend-avatar" src="${f.avatar}" alt="">` : "♙"}</span><span class="notif-body"><b>${f.nickname || f.username}</b></span></div>`).join("")}</div></div>`;
     document.querySelector(".phone").appendChild(picker);
     requestAnimationFrame(() => picker.classList.add("open"));
@@ -1105,12 +978,11 @@ document.addEventListener("click", async event => {
       const fid = Number(peer.dataset.invitePeer);
       picker.classList.remove("open"); setTimeout(() => picker.remove(), 250);
       try {
-        await apiCall("/api/chat", { method: "POST", body: JSON.stringify({ to: fid, kind: "invite", text: `${t.name} турнирине чакырам! 🏆 Байге: ${t.prize} тыйын`, payload: { tournament: t.id } }) });
-        showToast("Чакыруу жөнөтүлдү! 📣");
+        await apiCall("/api/chat", { method: "POST", body: JSON.stringify({ to: fid, kind: "invite", text: `Зову тебя в ${t.name}! 🏆 Приз: ${t.prize} монет`, payload: { tournament: t.id } }) });
+        showToast("Приглашение отправлено! 📣");
         await refreshSocial();
       } catch (error) { showToast(error.message); }
     });
->>>>>>> feature/archery-3d
   }
 });
 
