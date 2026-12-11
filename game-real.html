@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Жаачы — лучник Тянь-Шаня</title>
+<title>Asman Archery — Жаачы</title>
 <style>
 :root{--red:#d9302c;--gold:#f2b705;--ink:#fffaf0;--panel:rgba(24,22,30,.78);color-scheme:dark}
 html,body{margin:0;height:100%;overflow:hidden;background:#8ec5ee;font-family:Georgia,"Times New Roman",serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -866,11 +866,18 @@ document.querySelectorAll('#skinTabs button').forEach(b=>b.onclick=()=>{skinTab=
 document.querySelectorAll('#gearTabs button').forEach(b=>b.onclick=()=>{gearTab=b.dataset.gear;renderGear()});
 $('shopBtnMenu').onclick=openShop;
 $('garageBtn').onclick=()=>{gearTab='vehicle';openShop()};
+// автозапуск режима из параметра ?mode= (единый хаб в index.html)
 document.querySelectorAll('#modeChoices [data-mode]').forEach(button=>button.onclick=()=>{
   selectedMode=button.dataset.mode;
   document.querySelectorAll('#modeChoices [data-mode]').forEach(card=>card.classList.toggle('selected',card===button));
   $('go').textContent=selectedMode==='precision'?'Начать стрельбу':selectedMode==='zombie'?'🚙 Отбиваться от зомби':'🏆 Участвовать в турнире';
 });
+// автозапуск режима из параметра ?mode= (единый хаб в index.html) — выбираем и сразу стартуем
+const urlMode=new URLSearchParams(location.search).get('mode');
+if(urlMode&&['precision','zombie','tour'].includes(urlMode)){
+  const target=document.querySelector(`#modeChoices [data-mode="${urlMode}"]`);
+  if(target){target.click();$('go').click();}
+}
 
 // ---------- tournament ----------
 const TOUR={

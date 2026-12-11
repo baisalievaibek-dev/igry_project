@@ -283,18 +283,17 @@ function homePage() {
 }
 
 function duelPage() {
-  const modes = [
-    { id: "mountain", name: "Горное стрельбище", subtitle: "Дистанция · 38 м", art: "mountain", tag: "Ветер и движущаяся цель" },
-    { id: "wind", name: "Встречный ветер", subtitle: "Дистанция · 46 м", art: "wind", tag: "Сильные порывы ветра" },
-    { id: "tulpar", name: "Тулпар", subtitle: "Дистанция · 35 м", art: "horse", tag: "Быстрая движущаяся мишень" },
-    { id: "range", name: "Рубеж на время", subtitle: "30 секунд · 30 стрел", art: "target", tag: "Попади как можно больше раз" }
+  const games = [
+    { href: "game-real.html?mode=precision", art: "mountain", name: "Asman Archery 3D — Точность", subtitle: "Классическая 3D-стрельба · ветер и дистанция", tag: "PRECISION", badge: "3D" },
+    { href: "game-real.html?mode=zombie", art: "horse", name: "Zombie Survival 3D", subtitle: "Стрельба с внедорожника · зомби и взрывные стрелы", tag: "ВЫЖИВАНИЕ", badge: "3D" },
+    { href: "kyrgyz-survival.html", art: "shield", name: "Kyrgyz Survival", subtitle: "Горная дорога · волны зомби и бочки", tag: "Аркада", badge: "NEW" },
+    { href: "asman.html", art: "wind", name: "Asman Mini", subtitle: "Компактная 3D-стрельба в одном экране", tag: "МИНИ", badge: "" },
+    { href: "game-real.html?mode=tour", art: "trophy", name: "Турнир 3D", subtitle: "8 выстрелов · фиксированный ветер · приз", tag: "СОСТЯЗАНИЕ", badge: "🏆" }
   ];
-  return `${heading("Испытания", "ТРЁХМЕРНАЯ СТРЕЛЬБА")}
-    <section class="challenge-intro"><span class="challenge-icon">${icon("mountain")}</span><div><b>Тренируй меткость в горах</b><p>Учитывай ветер, высоту и движение мишени. В рубеже на время цель — набрать как можно больше попаданий за 30 секунд и 30 стрел.</p></div></section>
-    <div class="section-heading"><h2>Выбери стрельбище</h2><span class="eyebrow">4 ИСПЫТАНИЯ</span></div>
-    <div class="game-list">${modes.map((mode, index) => `<article class="game-card challenge-card challenge-${mode.id}"><div class="game-art">${icon(mode.art)}</div><span class="challenge-index">0${index + 1}</span><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button gold-button" data-action="start-3d" data-value="${mode.id}">Играть</button></article>`).join("")}</div>
-    <article class="game-card"><div class="game-art">🏔️</div><div class="game-info"><h3>Asman Archery Survival</h3><p>Классический 3D-режим — стрельба с машины</p><span class="mode-tag">Зомби и взрывные стрелы</span></div><a class="small-button gold-button" href="kyrgyz-survival.html" style="text-decoration:none">Ойноо</a></article>
-    <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки. Награда за завершённую игру ограничена.</p>`;
+  return `${heading("Игры", "ВСЁ В ОДНОМ · ASMAN ARCHERY")}
+    <section class="challenge-intro"><span class="challenge-icon">${icon("bow")}</span><div><b>Все игры собраны здесь</b><p>3D-стрельба, выживание и турниры — выбери любой режим и играй. Прогресс и монеты общие.</p></div></section>
+    <div class="game-list">${games.map((game, index) => `<article class="game-card challenge-card challenge-${index}"><div class="game-art">${icon(game.art)}</div>${game.badge ? `<span class="challenge-index">${game.badge}</span>` : ""}<div class="game-info"><h3>${game.name}</h3><p>${game.subtitle}</p><span class="mode-tag">${game.tag}</span></div><a class="small-button gold-button" href="${game.href}" style="text-decoration:none">Играть</a></article>`).join("")}</div>
+    <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки и тыйыны. Рекорды сохраняются автоматически.</p>`;
 }
 
 function tournamentsPage() {
@@ -868,7 +867,7 @@ document.addEventListener("click", async event => {
       render("tournament-detail");
     }
   } else if (action === "start-game") {
-    window.location.href = `game.html?mode=${encodeURIComponent(value || "mountain")}`;
+    window.location.href = `game-real.html?mode=${encodeURIComponent(value || "precision")}`;
   } else if (action === "back-to-games" || action === "back") {
     round = null;
     render(action === "back" ? "tournaments" : "duel");
