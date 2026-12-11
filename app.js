@@ -284,13 +284,10 @@ function homePage() {
 
 function duelPage() {
   const games = [
-    { href: "game-real.html?mode=precision", art: "mountain", name: "Asman Archery 3D — Точность", subtitle: "Классическая 3D-стрельба · ветер и дистанция", tag: "PRECISION", badge: "3D" },
-    { href: "game-real.html?mode=zombie", art: "horse", name: "Zombie Survival 3D", subtitle: "Стрельба с внедорожника · зомби и взрывные стрелы", tag: "ВЫЖИВАНИЕ", badge: "3D" },
-    { href: "asman.html", art: "wind", name: "Asman Mini", subtitle: "Компактная 3D-стрельба в одном экране", tag: "МИНИ", badge: "" },
-    { href: "game-real.html?mode=tour", art: "trophy", name: "Турнир 3D", subtitle: "8 выстрелов · фиксированный ветер · приз", tag: "СОСТЯЗАНИЕ", badge: "🏆" }
+    { href: "game-real.html?mode=zombie", art: "horse", name: "Zombie Survival 3D", subtitle: "Стрельба с внедорожника · зомби и взрывные стрелы", tag: "ASMAN ARCHERY", badge: "3D" }
   ];
-  return `${heading("Игры", "ВСЁ В ОДНОМ · ASMAN ARCHERY")}
-    <section class="challenge-intro"><span class="challenge-icon">${icon("bow")}</span><div><b>Все игры собраны здесь</b><p>3D-стрельба, выживание и турниры — выбери любой режим и играй. Прогресс и монеты общие.</p></div></section>
+  return `${heading("Игры", "ASMAN ARCHERY")}
+    <section class="challenge-intro"><span class="challenge-icon">${icon("bow")}</span><div><b>Зомби-выживание в горах</b><p>Отбивайся от волн зомби прямо с внедорожника. Взрывные стрелы, бочки и рекорды — всё в одном режиме.</p></div></section>
     <div class="game-list">${games.map((game, index) => `<article class="game-card challenge-card challenge-${index}"><div class="game-art">${icon(game.art)}</div>${game.badge ? `<span class="challenge-index">${game.badge}</span>` : ""}<div class="game-info"><h3>${game.name}</h3><p>${game.subtitle}</p><span class="mode-tag">${game.tag}</span></div><a class="small-button gold-button" href="${game.href}" style="text-decoration:none">Играть</a></article>`).join("")}</div>
     <p class="challenge-note">${icon("shield")} За точные попадания начисляются очки и тыйыны. Рекорды сохраняются автоматически.</p>`;
 }
