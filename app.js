@@ -286,7 +286,6 @@ function duelPage() {
   const games = [
     { href: "game-real.html?mode=precision", art: "mountain", name: "Asman Archery 3D — Точность", subtitle: "Классическая 3D-стрельба · ветер и дистанция", tag: "PRECISION", badge: "3D" },
     { href: "game-real.html?mode=zombie", art: "horse", name: "Zombie Survival 3D", subtitle: "Стрельба с внедорожника · зомби и взрывные стрелы", tag: "ВЫЖИВАНИЕ", badge: "3D" },
-    { href: "kyrgyz-survival.html", art: "shield", name: "Kyrgyz Survival", subtitle: "Горная дорога · волны зомби и бочки", tag: "Аркада", badge: "NEW" },
     { href: "asman.html", art: "wind", name: "Asman Mini", subtitle: "Компактная 3D-стрельба в одном экране", tag: "МИНИ", badge: "" },
     { href: "game-real.html?mode=tour", art: "trophy", name: "Турнир 3D", subtitle: "8 выстрелов · фиксированный ветер · приз", tag: "СОСТЯЗАНИЕ", badge: "🏆" }
   ];
