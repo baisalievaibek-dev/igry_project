@@ -38,7 +38,13 @@ db.exec(`
     total_score INTEGER NOT NULL DEFAULT 0,
     nickname TEXT,
     avatar TEXT,
-    city TEXT
+    city TEXT,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS asman_profiles (
+    user_id INTEGER PRIMARY KEY,
+    state TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   );
@@ -114,6 +120,12 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
   CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     admin_id INTEGER,
@@ -125,6 +137,24 @@ db.exec(`
 `);
 
 const sessions = new Map();
+
+function loadSessions() {
+  // Восстанавливаем сохранённые сессии из базы — чтобы игрок заходил без повторного ввода логина/пароля
+  try {
+    const rows = db.prepare("SELECT token, user_id FROM sessions").all();
+    for (const row of rows) sessions.set(row.token, row.user_id);
+  } catch (e) { console.error("Sessions load:", e.message); }
+}
+
+function saveSession(token, userId) {
+  sessions.set(token, userId);
+  try { db.prepare("INSERT OR REPLACE INTO sessions(token,user_id) VALUES (?,?)").run(token, userId); } catch (e) { }
+}
+
+function removeSession(token) {
+  sessions.delete(token);
+  try { db.prepare("DELETE FROM sessions WHERE token=?").run(token); } catch (e) { }
+}
 const staticTypes = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
 
 for (const [name, definition] of [["owned_themes", "TEXT NOT NULL DEFAULT '[0]'"], ["selected_theme", "INTEGER NOT NULL DEFAULT 0"], ["total_score", "INTEGER NOT NULL DEFAULT 0"], ["nickname", "TEXT"], ["avatar", "TEXT"], ["city", "TEXT"]]) {
@@ -268,6 +298,58 @@ function friendsOf(userId) {
   return db.prepare(`SELECT u.id, u.username, p.nickname, p.avatar, p.city, p.rating FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_id=? THEN f.friend_id ELSE f.user_id END JOIN profiles p ON p.user_id=u.id WHERE (f.user_id=? OR f.friend_id=?) AND f.status='accepted' ORDER BY u.username`).all(userId, userId, userId);
 }
 
+const duelQueue = [];
+const duels = new Map();
+const duelByUser = new Map();
+loadSessions(); // восстанавливаем сессии из базы — авто-вход без повторного логина
+
+function duelSnapshot(duel, userId) {
+  return {
+    id: duel.id,
+    status: duel.status,
+    players: duel.players.map(player => ({
+      id: player.id,
+      name: player.name,
+      rating: player.rating,
+      score: player.scores.reduce((total, value) => total + value, 0),
+      shots: player.scores.length
+    })),
+    winnerId: duel.winnerId,
+    wind: duel.wind,
+    meId: userId
+  };
+}
+
+function finishDuel(duel) {
+  if (duel.status !== "active" || duel.players.some(player => player.scores.length < 8)) return;
+  const [first, second] = duel.players;
+  duel.winnerId = first.scores.reduce((sum, score) => sum + score, 0) === second.scores.reduce((sum, score) => sum + score, 0)
+    ? null
+    : first.scores.reduce((sum, score) => sum + score, 0) > second.scores.reduce((sum, score) => sum + score, 0)
+      ? first.id
+      : second.id;
+  db.exec("BEGIN");
+  try {
+    duel.players.forEach(player => {
+      const won = duel.winnerId === player.id;
+      const draw = duel.winnerId === null;
+      const finalScore = player.scores.reduce((sum, score) => sum + score, 0);
+      db.prepare(`UPDATE profiles
+        SET rating=MAX(0,rating+?), coins=coins+?, wins=wins+?, games=games+1,
+            best_score=MAX(best_score,?), total_score=total_score+?
+        WHERE user_id=?`).run(won ? 25 : draw ? 0 : -10, won ? 100 : draw ? 30 : 15, won ? 1 : 0,
+        finalScore, finalScore, player.id);
+      db.prepare("INSERT INTO results(user_id,score,mode) VALUES (?,?,'ARCHERY DUEL')").run(player.id, finalScore);
+    });
+    db.exec("COMMIT");
+    duel.status = "complete";
+  } catch (error) {
+    db.exec("ROLLBACK");
+    duel.winnerId = null;
+    throw error;
+  }
+}
+
 async function handleApi(req, res, pathname) {
   if (req.method === "POST" && pathname === "/api/register") {
     const { username, password } = await readBody(req);
@@ -278,7 +360,7 @@ async function handleApi(req, res, pathname) {
     const created = db.prepare("INSERT INTO users(username, password_hash, password_salt) VALUES (?, ?, ?)").run(username.trim(), saltHash.hash, saltHash.salt);
     db.prepare("INSERT INTO profiles(user_id,wins,games,best_score,rating) VALUES (?,0,0,0,12450)").run(Number(created.lastInsertRowid));
     const token = crypto.randomBytes(32).toString("hex");
-    sessions.set(token, Number(created.lastInsertRowid));
+    saveSession(token, Number(created.lastInsertRowid));
     return json(res, 201, { token, user: { id: Number(created.lastInsertRowid), username: username.trim() }, profile: profileFor(Number(created.lastInsertRowid)) });
   }
 
@@ -288,15 +370,122 @@ async function handleApi(req, res, pathname) {
     if (!row || !verifyPassword(password || "", row.password_salt, row.password_hash)) return json(res, 401, { error: "Логин же сырсөз туура эмес" });
     if (row.banned) return json(res, 403, { error: "Аккаунт бөгөттөлгөн" });
     const token = crypto.randomBytes(32).toString("hex");
-    sessions.set(token, row.id);
+    saveSession(token, row.id);
     return json(res, 200, { token, user: { id: row.id, username: row.username }, profile: profileFor(row.id) });
   }
 
   const user = getUser(req);
   if (!user) return json(res, 401, { error: "Кирүү талап кылынат" });
 
+  if (pathname === "/api/duels/queue") {
+    const activeId = duelByUser.get(user.id);
+    const activeDuel = activeId && duels.get(activeId);
+    if (activeDuel?.status === "active") {
+      return json(res, 200, { status: "matched", duel: duelSnapshot(activeDuel, user.id) });
+    }
+    if (activeDuel) duelByUser.delete(user.id);
+    const now = Date.now();
+    for (let index = duelQueue.length - 1; index >= 0; index--) {
+      if (now - duelQueue[index].createdAt > 60_000) duelQueue.splice(index, 1);
+    }
+    if (req.method === "DELETE") {
+      const index = duelQueue.findIndex(entry => entry.id === user.id);
+      if (index >= 0) duelQueue.splice(index, 1);
+      return json(res, 200, { status: "idle" });
+    }
+    if (req.method === "GET") {
+      const waiting = duelQueue.some(entry => entry.id === user.id);
+      return json(res, 200, { status: waiting ? "waiting" : "idle" });
+    }
+    if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
+    const waitingIndex = duelQueue.findIndex(entry => entry.id === user.id);
+    if (waitingIndex >= 0) duelQueue.splice(waitingIndex, 1);
+    const opponentIndex = duelQueue.findIndex(entry => entry.id !== user.id);
+    if (opponentIndex < 0) {
+      duelQueue.push({ id: user.id, name: user.username, rating: profileFor(user.id).rating, createdAt: now });
+      return json(res, 202, { status: "waiting" });
+    }
+    const opponent = duelQueue.splice(opponentIndex, 1)[0];
+    const duel = {
+      id: crypto.randomUUID(),
+      status: "active",
+      players: [
+        { id: opponent.id, name: opponent.name, rating: opponent.rating, scores: [] },
+        { id: user.id, name: user.username, rating: profileFor(user.id).rating, scores: [] }
+      ],
+      winnerId: null,
+      wind: Number(((Math.random() - 0.5) * 2.4).toFixed(1)),
+      createdAt: now
+    };
+    duels.set(duel.id, duel);
+    duelByUser.set(opponent.id, duel.id);
+    duelByUser.set(user.id, duel.id);
+    return json(res, 201, { status: "matched", duel: duelSnapshot(duel, user.id) });
+  }
+
+  const duelMatch = pathname.match(/^\/api\/duels\/([0-9a-f-]+)$/i);
+  if (duelMatch) {
+    const duel = duels.get(duelMatch[1]);
+    if (!duel) return json(res, 404, { error: "Дуэль табылган жок" });
+    const player = duel.players.find(entry => entry.id === user.id);
+    if (!player) return json(res, 403, { error: "Бул дуэлге катышпайсың" });
+    if (req.method === "GET") {
+      return json(res, 200, {
+        duel: duelSnapshot(duel, user.id),
+        profile: duel.status === "complete" ? profileFor(user.id) : undefined
+      });
+    }
+    if (req.method === "POST") {
+      if (duel.status !== "active") return json(res, 409, { error: "Дуэль аяктады" });
+      const body = await readBody(req);
+      const shotIndex = Number(body.shotIndex);
+      const shotScore = Number(body.score);
+      if (!Number.isInteger(shotIndex) || shotIndex !== player.scores.length) return json(res, 409, { error: "Выстрел уже принят или его порядок неверный" });
+      if (!Number.isInteger(shotScore) || shotScore < 0 || shotScore > 50) return json(res, 400, { error: "Упай 0–50 аралыгында болушу керек" });
+      if (shotIndex >= 8) return json(res, 409, { error: "Выстрелов больше нет" });
+      player.scores.push(shotScore);
+      finishDuel(duel);
+      return json(res, 200, {
+        duel: duelSnapshot(duel, user.id),
+        profile: duel.status === "complete" ? profileFor(user.id) : undefined
+      });
+    }
+    return json(res, 405, { error: "Method not allowed" });
+  }
+
   if (req.method === "GET" && pathname === "/api/me") {
     return json(res, 200, { user, profile: profileFor(user.id) });
+  }
+
+  if (pathname === "/api/asman/profile") {
+    if (req.method === "GET") {
+      const saved = db.prepare("SELECT state FROM asman_profiles WHERE user_id=?").get(user.id);
+      return json(res, 200, { profile: saved ? JSON.parse(saved.state) : null });
+    }
+    if (req.method === "PUT") {
+      const state = await readBody(req);
+      const categories = {
+        bow: ["bow0", "bow1", "bow2"],
+        ar: ["ar0", "ar1", "ar2"],
+        cl: ["cl0", "cl1", "cl2"],
+        suv: ["suv0", "suv1", "suv2"],
+        bg: ["bg0", "bg1", "bg2"]
+      };
+      const validIds = new Set(Object.values(categories).flat());
+      const validState = state && typeof state === "object" && !Array.isArray(state)
+        && ["coins", "ex", "best", "rt", "wins"].every(key => Number.isSafeInteger(state[key]) && state[key] >= 0 && state[key] <= 1_000_000_000)
+        && typeof state.nick === "string" && state.nick.length > 0 && state.nick.length <= 12
+        && Array.isArray(state.own) && state.own.length <= validIds.size
+        && state.own.every(id => validIds.has(id)) && new Set(state.own).size === state.own.length
+        && state.own.every(id => categories[id.replace(/\d+$/, "")]?.includes(id))
+        && state.sel && typeof state.sel === "object" && !Array.isArray(state.sel)
+        && Object.keys(categories).every(category => categories[category].includes(state.sel[category]) && state.own.includes(state.sel[category]));
+      if (!validState) return json(res, 400, { error: "Туура эмес Asman профили" });
+      db.prepare(`INSERT INTO asman_profiles(user_id,state) VALUES (?,?)
+        ON CONFLICT(user_id) DO UPDATE SET state=excluded.state,updated_at=CURRENT_TIMESTAMP`).run(user.id, JSON.stringify(state));
+      return json(res, 200, { ok: true });
+    }
+    return json(res, 405, { error: "Method not allowed" });
   }
 
   if (req.method === "PUT" && pathname === "/api/profile") {
@@ -336,7 +525,7 @@ async function handleApi(req, res, pathname) {
       const { targetId } = await readBody(req);
       const target = Number(targetId);
       if (!Number.isInteger(target) || target === user.id) return json(res, 400, { error: "Туура эмес оюнчу" });
-      const exists = db.prepare("SELECT id,status FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)").get(user.id, target, target, user.id);
+      const exists = db.prepare("SELECT id,status,friend_id FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)").get(user.id, target, target, user.id);
       if (exists) {
         if (exists.status === "pending" && exists.friend_id === user.id) {
           db.prepare("UPDATE friendships SET status='accepted' WHERE id=?").run(exists.id);
@@ -400,6 +589,23 @@ async function handleApi(req, res, pathname) {
     const { score, mode } = await readBody(req);
     db.prepare("INSERT INTO results(user_id, score, mode) VALUES (?, ?, ?)").run(user.id, Number(score || 0), String(mode || "classic").slice(0, 50));
     return json(res, 201, { ok: true });
+  }
+
+  if (req.method === "GET" && pathname === "/api/friends/results") {
+    const results = db.prepare(`
+      SELECT r.id, r.score, r.mode, r.created_at,
+             u.username, p.nickname, p.avatar
+      FROM results r
+      JOIN users u ON u.id = r.user_id
+      JOIN profiles p ON p.user_id = r.user_id
+      JOIN friendships f ON f.status = 'accepted'
+        AND ((f.user_id = ? AND f.friend_id = r.user_id)
+          OR (f.friend_id = ? AND f.user_id = r.user_id))
+      WHERE u.banned = 0
+      ORDER BY r.id DESC
+      LIMIT 50
+    `).all(user.id, user.id);
+    return json(res, 200, { results });
   }
 
   if (req.method === "GET" && pathname === "/api/ranking") {

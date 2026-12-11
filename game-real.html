@@ -18,11 +18,36 @@ canvas{display:block}
 #pw{position:absolute;left:50%;bottom:22px;width:min(300px,70vw);height:12px;margin-left:calc(min(300px,70vw)/-2);background:#0007;border-radius:8px;overflow:hidden}
 #pwf{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red))}
 #hint{position:absolute;left:0;right:0;bottom:42px;text-align:center;font-size:14px;text-shadow:0 1px 4px #000}
+#aimZoom{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;border:2px solid rgba(242,183,5,.85);border-radius:50%;display:none;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.42),inset 0 0 34px rgba(0,0,0,.55)}
+#aimZoom:before,#aimZoom:after{content:"";position:absolute;background:rgba(255,255,255,.75)}
+#aimZoom:before{left:50%;top:6%;bottom:6%;width:1px;margin-left:-.5px}
+#aimZoom:after{top:50%;left:6%;right:6%;height:1px;margin-top:-.5px}
+#aimZoom .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--red);box-shadow:0 0 6px #ff2a2a}
+#aimZoom .pz{position:absolute;bottom:-26px;left:0;right:0;text-align:center;color:#f2b705;font:bold 14px Georgia,serif;text-shadow:0 1px 3px #000}
+#aimZoom .tip{position:absolute;top:-30px;left:0;right:0;text-align:center;color:#fff;font:13px Georgia,serif;text-shadow:0 1px 3px #000}
 #toast{position:absolute;left:0;right:0;top:22%;text-align:center;font-size:32px;font-weight:bold;color:#fff;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .25s}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.45);padding:16px;box-sizing:border-box;z-index:20}
 .card{max-width:460px;max-height:100%;overflow:auto;touch-action:pan-y;background:var(--panel);border:2px solid var(--gold);border-radius:16px;padding:20px 24px;text-align:center}
+#menu .card{max-width:760px;width:min(760px,100%);background:linear-gradient(145deg,rgba(17,18,42,.92),rgba(47,20,61,.9));border-color:rgba(195,147,255,.75);box-shadow:0 20px 80px #080718aa,0 0 42px #9a46ff28}
 .card h1{margin:0 0 4px;font-size:34px;color:var(--gold);letter-spacing:.5px}
 .card p{margin:8px 0;font-size:16px;line-height:1.45}
+.eyebrow{font:700 11px Arial,sans-serif;letter-spacing:.28em;color:#d4adff}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.mode-card{display:flex;min-height:110px;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;margin:0;padding:13px;border:1px solid #a68bd55c;border-radius:13px;background:linear-gradient(145deg,#222345e8,#301d42e8);text-align:left}
+.mode-card strong{font:800 13px Arial,sans-serif;letter-spacing:.08em;color:#fff}
+.mode-card small{font:12px/1.35 Arial,sans-serif;color:#d1c9e8}
+.mode-card.selected{border-color:#f5cf73;box-shadow:inset 0 0 0 1px #f5cf7380,0 0 20px #c28cff30;background:linear-gradient(145deg,#38305d,#562a59)}
+.mode-icon{font-size:23px}
+.menu-settings{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.duel-status{min-height:20px;color:#ffe4a0;font:13px Arial,sans-serif}
+.garage-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.garage-grid button{margin:0;padding:10px;font-size:13px}
+.ammo-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid rgba(242,183,5,.4);border-radius:10px;background:#2f2b3a}
+.ammo-row button{margin:0;padding:8px 12px;font-size:13px}
+#ammoToggle{position:fixed;right:14px;bottom:222px;z-index:5;pointer-events:auto;font:14px Georgia,serif;padding:8px 13px;border:1px solid rgba(242,183,5,.65);border-radius:10px;background:rgba(24,22,30,.88);color:#fff}
+#ammoToggle.enabled{background:#7d2a39}
+#remoteHud{font-size:12px;color:#d8c8ff}
+.explosion{pointer-events:none}
 button{margin-top:10px;font:bold 19px Georgia,serif;padding:12px 30px;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold)}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 6px}
@@ -74,6 +99,9 @@ body.touch #toast{top:30%;font-size:24px}
 body.touch #cross{width:20px;height:20px;margin:-10px 0 0 -10px}
 body.touch #dock{position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 130px)}
 body.touch #dock>button{position:static!important;margin:0!important;min-height:0;padding:6px 9px!important;font-size:12px!important;line-height:1.2;border-radius:8px!important;max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:auto}
+body.touch #ammoToggle{display:flex;position:static!important;min-height:0;margin:0!important;padding:6px 9px!important;font-size:12px!important;line-height:1.2;border-radius:8px!important;max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.touch #ammoToggle.hide{display:none!important}
+@media(max-width:620px){.mode-grid{grid-template-columns:1fr}.mode-card{min-height:70px}.mode-icon{font-size:19px}}
 
 /* низкие экраны (телефон в альбомной ориентации): компактные меню */
 @media (max-height:520px){
@@ -89,9 +117,10 @@ body.touch #dock>button{position:static!important;margin:0!important;min-height:
 <body>
 <div id="hud">
   <div id="vig"></div>
-  <div class="box" id="l"><div>Счёт</div><div class="big" id="sc">0</div><div id="lv">Уровень 1</div></div>
-  <div class="box" id="r"><div id="hp" style="font-size:22px;color:var(--red)">♥♥♥</div><div id="wd">Ветер: штиль</div><div id="ds">Дистанция: 22 м</div></div>
+  <div class="box" id="l"><div id="modeLabel">PRECISION</div><div class="big" id="sc">0</div><div id="lv">Уровень 1</div><div id="modeLine"></div></div>
+  <div class="box" id="r"><div id="hp" style="font-size:22px;color:var(--red)">♥♥♥</div><div id="wd">Ветер: штиль</div><div id="ds">Дистанция: 22 м</div><div id="remoteHud"></div><div id="ammoHud"></div></div>
   <div id="cross"></div>
+  <div id="aimZoom"><div class="dot"></div><div class="tip" id="azTip"></div><div class="pz" id="azPow">0%</div></div>
   <div id="toast"></div>
   <div id="hint">Зажми — натягивай тетиву, отпусти — стреляй</div>
   <div id="pw"><div id="pwf"></div></div>
@@ -100,17 +129,28 @@ body.touch #dock>button{position:static!important;margin:0!important;min-height:
   <button id="thb">Фон</button>
   <button id="shopBtn" style="position:fixed;bottom:124px;right:14px;z-index:5;pointer-events:auto;font:14px Georgia,serif;padding:8px 13px;border:1px solid rgba(242,183,5,.65);border-radius:10px;background:rgba(24,22,30,.88);color:#fff">🛒 Магазин <span id="coinHud">0</span></button>
   <button id="tourBtn">🏆 Турнир</button>
+  <button id="ammoToggle" class="hide">🏹 Обычные стрелы</button>
   <button id="fire" aria-label="Выстрел">🏹</button>
 </div>
 <div class="ov" id="menu"><div class="card">
+  <div class="eyebrow">ASMAN ARCHERY · КЫРГЫЗСТАН</div>
   <h1>Жаачы</h1>
-  <p>Жаа атуу — древнее состязание кочевников. Зажми и отпусти: чем дольше тянешь тетиву, тем сильнее выстрел. Три промаха — конец.</p>
+  <p>Горные маршруты, точность и состязание в духе кыргызских лучников.</p>
   <p>Баланс: <b id="menuBal">0</b> тыйын · Рекорд: <b id="menuBest">0</b> · Всего очков: <b id="menuTotal">0</b></p>
+  <div class="mode-grid" id="modeChoices">
+    <button class="mode-card selected" data-mode="precision"><span class="mode-icon">🎯</span><strong>PRECISION</strong><small>Классическая стрельба. Ветер, дистанция, рекорды.</small></button>
+    <button class="mode-card" data-mode="zombie"><span class="mode-icon">🧟</span><strong>ZOMBIE SURVIVAL</strong><small>Отбивайся от волн зомби на внедорожнике. Взрывные стрелы и бочки.</small></button>
+    <button class="mode-card" data-mode="tour"><span class="mode-icon">🏆</span><strong>ТУРНИР</strong><small>8 выстрелов, фиксированный ветер, приз за место в таблице.</small></button>
+  </div>
   <p>Выбери место стрельбы (можно смотреть любые, играть — на купленные):</p>
   <div class="themes" id="tl"></div>
-  <button class="sm" id="auto">Смена фона по ходу игры: выкл</button><br>
-  <button class="sm" id="musicBtn">🎵 Музыка: вкл</button><br>
-  <button class="sm" id="skinBtn">🎯 Скин: меняется в магазине</button><br>
+  <div class="menu-settings">
+    <button class="sm" id="auto">Смена фона по ходу игры: выкл</button>
+    <button class="sm" id="musicBtn">🎵 Музыка: вкл</button>
+    <button class="sm" id="skinBtn">🎯 Лук: меняется в магазине</button>
+    <button class="sm" id="garageBtn">🚙 Гараж и одежда</button>
+    <button class="sm" id="shopBtnMenu">🛒 Магазин</button>
+  </div>
   <button id="go">Начать стрельбу</button>
   <a class="game-back" href="index.html">← В приложение</a>
 </div></div>
@@ -128,6 +168,9 @@ body.touch #dock>button{position:static!important;margin:0!important;min-height:
     <button data-skin="bow" class="on">🏹 Лук</button><button data-skin="arrow">➶ Стрелы</button><button data-skin="target">🎯 Мишень</button>
   </div>
   <div id="skinGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0;text-align:left"></div>
+  <div class="ammo-row hide"><span>💣 Взрывные стрелы: <b id="blastAmmo">0</b><br><small>Набор из 5 стрел</small></span><button id="buyAmmo">Купить · 75 ◉</button></div>
+  <div class="tabs" id="gearTabs"><button data-gear="vehicle" class="on">🚙 Внедорожник</button><button data-gear="outfit">🧥 Кыргызская одежда</button></div>
+  <div id="gearGrid" class="garage-grid"></div>
   <div class="achrow" id="ach"></div>
   <p class="p" style="font-size:13px;color:#cbd5e1">Тыйыны зарабатываются в игре и в приложении (победы, ежедневный подарок).</p>
   <button id="shopClose">Закрыть</button>
@@ -159,7 +202,7 @@ const TOUCH=matchMedia('(pointer: coarse)').matches||'ontouchstart' in window||n
 if(TOUCH){
   document.body.classList.add('touch');
   const dock=document.createElement('div');dock.id='dock';
-  [$('shopBtn'),$('tourBtn'),$('thb')].forEach(b=>dock.appendChild(b));
+  [$('shopBtn'),$('tourBtn'),$('thb'),$('ammoToggle')].forEach(b=>dock.appendChild(b));
   $('hud').appendChild(dock);
   $('hint').textContent='Води пальцем — прицел · держи 🏹 — тетива, отпусти — выстрел';
   addEventListener('contextmenu',e=>e.preventDefault());
@@ -364,11 +407,38 @@ function loadApp(){
   }catch(e){return {coins:0,wins:0,games:0,bestScore:0,totalScore:0,owned:[0],sel:0}}
 }
 function saveApp(){
-  try{localStorage.setItem('jaa-oyunu-state',JSON.stringify({...APP}))}catch(e){}
+  try{
+    const current=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}');
+    localStorage.setItem('jaa-oyunu-state',JSON.stringify({...current,...APP,ownedThemes:APP.owned,selectedTheme:APP.sel}));
+  }catch(e){}
   try{localStorage.setItem('jaa-theme-state',JSON.stringify({owned:APP.owned,selectedTheme:APP.sel}))}catch(e){}
 }
 const APP=loadApp();
 if(!APP.owned.includes(0))APP.owned.unshift(0);
+const VEHICLES=[
+  {name:'Ала-Тоо 4×4',color:0x303744,price:0},
+  {name:'Каракол экспедициясы',color:0x526447,price:280},
+  {name:'Тулпар оффроуд',color:0x8c382d,price:450}
+];
+const OUTFITS=[
+  {name:'Кыргыз салттуу кийими',coat:0x54283a,trim:0xe5b74d,price:0},
+  {name:'Көк чапан',coat:0x244d74,trim:0xd9b66f,price:220},
+  {name:'Кызыл баатыр',coat:0x832e2d,trim:0xf0c764,price:380}
+];
+let vehicleIndex=0,outfitIndex=0,ownedVehicles=[0],ownedOutfits=[0];
+try{
+  const savedGear=JSON.parse(localStorage.getItem('jaa-zombie-gear')||'{}');
+  vehicleIndex=Number(savedGear.vehicle)||0;outfitIndex=Number(savedGear.outfit)||0;
+  if(!VEHICLES[vehicleIndex])vehicleIndex=0;
+  if(!OUTFITS[outfitIndex])outfitIndex=0;
+  if(Array.isArray(savedGear.ownedVehicles))ownedVehicles=savedGear.ownedVehicles.filter(index=>Number.isInteger(index)&&VEHICLES[index]);
+  if(Array.isArray(savedGear.ownedOutfits))ownedOutfits=savedGear.ownedOutfits.filter(index=>Number.isInteger(index)&&OUTFITS[index]);
+  if(!ownedVehicles.includes(0))ownedVehicles.push(0);
+  if(!ownedOutfits.includes(0))ownedOutfits.push(0);
+}catch(e){}
+function saveGear(){
+  try{localStorage.setItem('jaa-zombie-gear',JSON.stringify({vehicle:vehicleIndex,outfit:outfitIndex,ownedVehicles,ownedOutfits}))}catch(e){}
+}
 // открыть фоны, для которых уже накоплено достаточно общих очков (в т.ч. из прошлых сессий)
 TH.forEach((t,i)=>{if(t.ach&&t.ach.score&&!APP.owned.includes(i)&&APP.totalScore>=t.ach.score)APP.owned.push(i)});
 
@@ -451,7 +521,8 @@ function yurt(x,z){
 }
 
 function setTheme(i){
-  th=TH[i];if(!th)return;
+  const selectedTheme=TH[i];if(!selectedTheme)return;
+  th=selectedTheme;
   themeI=i;
   if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
   world=new THREE.Group();scene.add(world);seed=7+i*13;fx=null;
@@ -537,6 +608,56 @@ tg.add(new THREE.Mesh(new THREE.RingGeometry(1,1.14,40),new THREE.MeshBasicMater
 scene.add(tg);
 const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1,8),pm);pole.castShadow=true;scene.add(pole);
 
+function makeBox(parent,geometry,material,x,y,z){
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+function makeArcher(coatColor=OUTFITS[outfitIndex].coat,trimColor=OUTFITS[outfitIndex].trim){
+  const group=new THREE.Group();
+  const coatMat=new THREE.MeshPhongMaterial({color:coatColor,shininess:18});
+  const trimMat=new THREE.MeshPhongMaterial({color:trimColor,shininess:65});
+  const darkMat=new THREE.MeshPhongMaterial({color:0x29242a});
+  makeBox(group,new THREE.BoxGeometry(.8,1.05,.42),coatMat,0,1.05,0);
+  makeBox(group,new THREE.BoxGeometry(.86,.12,.48),trimMat,0,1.48,0);
+  makeBox(group,new THREE.BoxGeometry(.09,.8,.45),trimMat,-.34,1.05,-.015);
+  makeBox(group,new THREE.BoxGeometry(.09,.8,.45),trimMat,.34,1.05,-.015);
+  makeBox(group,new THREE.BoxGeometry(.24,.83,.3),darkMat,-.22,.42,0);
+  makeBox(group,new THREE.BoxGeometry(.24,.83,.3),darkMat,.22,.42,0);
+  makeBox(group,new THREE.BoxGeometry(.2,.72,.24),coatMat,-.55,1.05,-.02).rotation.z=-.22;
+  makeBox(group,new THREE.BoxGeometry(.2,.72,.24),coatMat,.55,1.05,-.02).rotation.z=.22;
+  const skin=new THREE.MeshPhongMaterial({color:0xc98966});
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);head.position.set(0,1.82,-.015);group.add(head);
+  const kalpak=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.38,6),new THREE.MeshPhongMaterial({color:0xf2eee2}));kalpak.position.set(0,2.13,0);group.add(kalpak);
+  const hatBand=new THREE.Mesh(new THREE.TorusGeometry(.23,.035,6,12),trimMat);hatBand.rotation.x=Math.PI/2;hatBand.position.y=2.04;group.add(hatBand);
+  group.userData.coatMat=coatMat;group.userData.trimMat=trimMat;
+  group.traverse(part=>{if(part.isMesh){part.castShadow=true;part.receiveShadow=true}});
+  return group;
+}
+function makeVehicle(){
+  const group=new THREE.Group();
+  const paint=new THREE.MeshPhongMaterial({color:VEHICLES[vehicleIndex].color,shininess:70});
+  const trim=new THREE.MeshPhongMaterial({color:0x171c24,shininess:45});
+  const glass=new THREE.MeshPhongMaterial({color:0x7295a7,transparent:true,opacity:.6,shininess:100});
+  makeBox(group,new THREE.BoxGeometry(3.2,.45,5.6),paint,0,.62,-.25);
+  makeBox(group,new THREE.BoxGeometry(2.85,.16,2.45),trim,0,.93,.95);
+  makeBox(group,new THREE.BoxGeometry(2.9,.12,.15),paint,0,1.13,2.12);
+  for(const x of [-1.42,1.42]){
+    makeBox(group,new THREE.BoxGeometry(.14,.46,2.55),paint,x,1.13,.91);
+    makeBox(group,new THREE.BoxGeometry(.14,.46,2.55),paint,x,1.13,-.55);
+    makeBox(group,new THREE.BoxGeometry(.14,.12,2.5),trim,x,1.36,.18);
+  }
+  makeBox(group,new THREE.BoxGeometry(2.65,1.2,1.35),paint,0,1.28,-1.72);
+  makeBox(group,new THREE.BoxGeometry(2.35,.67,.06),glass,0,1.55,-1.04);
+  for(const x of [-1.4,1.4])for(const z of [-2,1.5]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,14),trim);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.47,z);wheel.castShadow=true;group.add(wheel);
+  }
+  group.userData.paint=paint;
+  return group;
+}
+let vehicleModel=null,hunterModel=null,duelRivalModel=null;
+vehicleModel=makeVehicle();vehicleModel.visible=false;scene.add(vehicleModel);
+hunterModel=makeArcher();hunterModel.position.set(-.78,.2,-.25);hunterModel.visible=false;scene.add(hunterModel);
+duelRivalModel=makeArcher(0x263e72,0xe5c66f);duelRivalModel.position.set(4.4,0,-12);duelRivalModel.rotation.y=Math.PI;duelRivalModel.visible=false;scene.add(duelRivalModel);
+
 // bow (attached to camera)
 const bowG=new THREE.Group();
 const bg=new THREE.TorusGeometry(.32,.016,6,24,Math.PI);bg.rotateZ(-Math.PI/2);bg.rotateY(Math.PI/2);
@@ -544,7 +665,7 @@ bowG.add(new THREE.Mesh(bg,new THREE.MeshPhongMaterial({color:0x8a4b1f})));
 const grip=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.12,8),new THREE.MeshPhongMaterial({color:0x3a2412}));grip.position.z=-.32;bowG.add(grip);
 const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));
 bowG.add(new THREE.Line(sGeo,new THREE.LineBasicMaterial({color:0xffffff})));
-bowG.position.set(.2,-.2,-.6);camera.add(bowG);
+bowG.position.set(.3,-.24,-.5);bowG.scale.setScalar(.6);bowG.rotation.y=-.18;camera.add(bowG);
 const strLine=bowG.children.find(c=>c.type==='Line');
 const arrowMats=[
   new THREE.MeshBasicMaterial({color:0xe8d9b0}),
@@ -561,22 +682,31 @@ function makeArrow(){
   return g;
 }
 const nock=makeArrow();nock.rotation.y=Math.PI;nock.visible=false;bowG.add(nock);
+// красная обмотка на грифе — как у традиционного кыргызского лука
+{const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.09,8),new THREE.MeshBasicMaterial({color:0xd9302c}));wrap.position.z=-.32;bowG.add(wrap)}
 applyBow();applyArrowSkin();applyTarget();
 
 // ---------- game state ----------
-let state='menu',score=0,hits=0,lives=3,T=0,mode='free',tourArrowIdx=0,tourScores=[];
+let state='menu',score=0,hits=0,lives=3,T=0,mode='precision',selectedMode='precision',tourArrowIdx=0,tourScores=[];
 let dist=22,R=1.1,spd=.6,amp=0,wind=0,baseY=2.4;
-let aimYaw=0,aimPitch=.05,yaw=0,pitch=.05;
+let aimYaw=0,aimPitch=.05,yaw=0,pitch=.05,recoil=0;
 let drawing=false,drawT=0,pw=0,arrows=[];
 let baseFov=60; // на десктопе всегда 60; на телефоне в портрете шире
+let cameraView=0,zombieWave=1,zombiesSpawned=0,zombieGoal=0,zombieEntities=[],barrelEntities=[],survivalClock=0,lastDamage=0;
+let duelId='',duelShotIndex=0,duelPlayers=[],duelPollTimer=null;
+let hitStreak=0,comboTimer=0,healingUsed=0,debris=[];
 
 function setLevel(){
+  if(mode!=='precision')return;
   dist=Math.min(22+hits*6,90);R=Math.max(.35,1.1-hits*.07);
   spd=Math.min(.6+hits*.12,2.2);amp=hits<2?0:Math.min((hits-1)*.7,8);
   wind=hits<2?0:(Math.random()<.5?-1:1)*(.4+Math.random())*Math.min(hits*.5,5)/1.4;
 }
 function hud(){
-  $('sc').textContent=score;$('lv').textContent=mode==='tour'?('Выстрел '+(tourArrowIdx+1)+'/'+TOUR.arrows):('Уровень '+(hits+1));
+  $('sc').textContent=score;
+  $('modeLabel').textContent=mode==='tour'?'ТУРНИР':'PRECISION';
+  if(mode==='tour')$('lv').textContent='Выстрел '+(tourArrowIdx+1)+'/'+TOUR.arrows;
+  else $('lv').textContent='Уровень '+(hits+1);
   if(mode==='tour'){$('wd').textContent='Ветер: '+(wind<0?'← ':'')+Math.abs(wind).toFixed(1)+' м/с'+(wind>0?' →':'');$('ds').textContent='Дистанция: '+Math.round(dist)+' м'}
   $('hp').textContent='♥'.repeat(Math.max(lives,0))+'♡'.repeat(3-Math.max(lives,0));
   const w=Math.abs(wind);
@@ -586,18 +716,38 @@ function hud(){
 let toastT;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,1400)}
 
+async function duelApi(path,options={}){
+  const token=localStorage.getItem('jaa-api-token')||'';
+  const response=await fetch(path,{...options,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Сервер менен байланыш жок');
+  return data;
+}
+function setModeScene(){
+  tg.visible=true;pole.visible=true;bowG.visible=true;hunterModel.visible=false;vehicleModel.visible=false;duelRivalModel.visible=false;
+  cameraView=0;camera.position.set(0,1.6,0);camera.rotation.y=0;
+  aimYaw=0;aimPitch=.05;yaw=aimYaw;pitch=aimPitch;
+}
+function updateAmmoHud(){}
 function start(){
   if(previewI!==null&&!APP.owned.includes(previewI)){toast('Сначала купи этот фон');openShop();return}
   if(previewI!==null){APP.sel=previewI;saveApp()}
   previewI=null;
-  score=0;hits=0;lives=3;arrows.forEach(a=>scene.remove(a.m));arrows=[];setLevel();hud();
+  if(selectedMode==='tour'){startTour();return}
+  if(selectedMode==='zombie'){location.href='kyrgyz-survival.html';return}
+  mode=selectedMode;score=0;hits=0;lives=3;arrows.forEach(a=>scene.remove(a.m));arrows=[];setLevel();hud();
   state='play';$('menu').classList.add('hide');$('over').classList.add('hide');$('shopOv').classList.add('hide');
-  mode='free';
+  setTheme(themeI);setModeScene();
+  $('ammoToggle').classList.add('hide');
+  dist=22;setLevel();$('modeLine').textContent='';$('remoteHud').textContent='';$('hint').textContent='Зажми — натягивай тетиву, отпусти — стреляй';hud();
 }
 function end(){
+  if(state==='over')return;
   state='over';drawing=false;stopFireUI();
+  $('ammoToggle').classList.add('hide');
   const nb=score>best;if(nb){best=score;try{localStorage.setItem('zhaachy_best',best)}catch(e){}}
   const rw=rewardRound();
+  saveGameResult(score,'PRECISION');
   let extra='';
   if(rw.coins>0)extra+=' Заработано: +'+rw.coins+' тыйын.';
   if(rw.newly.length)extra+=' 🏆 Открыт фон: '+rw.newly.map(i=>TH[i].n).join(', ')+'!';
@@ -616,14 +766,32 @@ function onHit(d){
   else if(auto&&hits%3===0)setTheme((themeI+1)%TH.length);
 }
 function onMiss(t){
-  lives--;snd(140,.3,'sawtooth',.1,60);if(navigator.vibrate)navigator.vibrate(30);toast(t);hud();if(lives<=0)end();
+  lives--;snd(140,.3,'sawtooth',.1,60);if(navigator.vibrate)navigator.vibrate(30);toast(t);hud();
+  if(lives<=0)end();
 }
+let lastShotAt=0;
 function shoot(power){
+  const now=Date.now();
+  if(now-lastShotAt<1200){toast('Жебе даярдалып жатат…');return}
+  lastShotAt=now;
   const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  const spread=(1-power)*.05;
+  dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.normalize();
   const a=makeArrow();a.position.copy(camera.position).addScaledVector(dir,.6);scene.add(a);
-  arrows.push({m:a,v:dir.multiplyScalar(45+45*power),judged:false,stuck:false,life:0});
+  arrows.push({m:a,v:dir.multiplyScalar(45+55*power),judged:false,stuck:false,life:0});
+  recoil=1;
   snd(520,.18,'triangle',.18,180);
   if(mode==='tour')tourShotUsed();
+}
+function saveGameResult(finalScore,gameMode){
+  if(!localStorage.getItem('jaa-api-token'))return;
+  let current={};
+  try{current=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch(e){}
+  const profile={...current,coins:APP.coins,wins:APP.wins,games:APP.games,bestScore:APP.bestScore,totalScore:APP.totalScore,ownedThemes:APP.owned,selectedTheme:APP.sel};
+  Promise.all([
+    duelApi('/api/results',{method:'POST',body:JSON.stringify({score:finalScore,mode:gameMode})}),
+    duelApi('/api/profile',{method:'PUT',body:JSON.stringify(profile)})
+  ]).catch(error=>toast('Жыйынтык серверге сакталган жок: '+error.message));
 }
 
 // ---------- shop UI ----------
@@ -650,8 +818,34 @@ function renderShop(){
     ach.appendChild(d);
   });
 }
-function openShop(){renderShop();renderSkins();$('shopOv').classList.remove('hide')}
+function openShop(){renderShop();renderSkins();renderGear();$('shopOv').classList.remove('hide')}
 let skinTab='bow';
+let gearTab='vehicle';
+function renderGear(){
+  document.querySelectorAll('#gearTabs button').forEach(button=>button.classList.toggle('on',button.dataset.gear===gearTab));
+  const items=gearTab==='vehicle'?VEHICLES:OUTFITS;
+  const owned=gearTab==='vehicle'?ownedVehicles:ownedOutfits;
+  const selected=gearTab==='vehicle'?vehicleIndex:outfitIndex;
+  const el=$('gearGrid');el.innerHTML='';
+  items.forEach((item,index)=>{
+    const button=document.createElement('button');
+    const isOwned=owned.includes(index);
+    button.className=isOwned?'own':(APP.coins>=item.price?'':'cant');
+    button.textContent=isOwned?(selected===index?'✓ '+item.name:'Выбрать · '+item.name):item.name+' · '+item.price+' ◉';
+    button.onclick=()=>{
+      if(!isOwned){
+        if(APP.coins<item.price){toast('Тыйын жетишсиз');return}
+        APP.coins-=item.price;owned.push(index);saveApp();
+      }
+      if(gearTab==='vehicle')vehicleIndex=index;else outfitIndex=index;
+      saveGear();renderShop();renderGear();updateBal();
+      if(vehicleModel)vehicleModel.userData.paint.color.set(VEHICLES[vehicleIndex].color);
+      if(hunterModel){hunterModel.userData.coatMat.color.set(OUTFITS[outfitIndex].coat);hunterModel.userData.trimMat.color.set(OUTFITS[outfitIndex].trim)}
+      toast('Тандалды: '+item.name);
+    };
+    el.appendChild(button);
+  });
+}
 function renderSkins(){
   document.querySelectorAll('#skinTabs button').forEach(b=>b.classList.toggle('on',b.dataset.skin===skinTab));
   const el=$('skinGrid');el.innerHTML='';
@@ -669,6 +863,14 @@ function renderSkins(){
   });
 }
 document.querySelectorAll('#skinTabs button').forEach(b=>b.onclick=()=>{skinTab=b.dataset.skin;renderSkins()});
+document.querySelectorAll('#gearTabs button').forEach(b=>b.onclick=()=>{gearTab=b.dataset.gear;renderGear()});
+$('shopBtnMenu').onclick=openShop;
+$('garageBtn').onclick=()=>{gearTab='vehicle';openShop()};
+document.querySelectorAll('#modeChoices [data-mode]').forEach(button=>button.onclick=()=>{
+  selectedMode=button.dataset.mode;
+  document.querySelectorAll('#modeChoices [data-mode]').forEach(card=>card.classList.toggle('selected',card===button));
+  $('go').textContent=selectedMode==='precision'?'Начать стрельбу':selectedMode==='zombie'?'🚙 Отбиваться от зомби':'🏆 Участвовать в турнире';
+});
 
 // ---------- tournament ----------
 const TOUR={
@@ -683,6 +885,7 @@ function botScore(){return 30+Math.round(Math.random()*70)}
 function startTour(){
   $('tourOv').classList.add('hide');
   mode='tour';tourArrowIdx=0;tourScores=[];
+  setModeScene();
   score=0;hits=0;lives=99;
   dist=35;R=.9;spd=0;amp=0;wind=(Math.random()<.5?-1:1)*(1+Math.random()*2);
   baseY=2.6;
@@ -709,6 +912,7 @@ function endTour(){
   APP.coins+=prize;APP.games++;if(win)APP.wins++;APP.bestScore=Math.max(APP.bestScore,score);APP.totalScore+=score;
   if(score>tourBest){tourBest=score;try{localStorage.setItem('zhaachy_tour_best',tourBest)}catch(e){}}
   saveApp();updateBal();
+  saveGameResult(score,'TOURNAMENT');
   $('fin').innerHTML='Турнир окончен!<br>Ты: <b>'+score+'</b> · Соперник '+TOUR.botName+': <b>'+bot+'</b><br>'+
     (win?'🥇 Победа! ':'Место: '+place+' — ')+(prize?'+'+prize+' тыйын':'без приза')+'.<br>Рекорд турнира: '+tourBest;
   buildThemeList();
@@ -853,15 +1057,30 @@ let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  if(state==='over'){renderer.render(scene,camera);return}
   if(drawing){drawT+=dt;pw=Math.min(1,drawT/.9)}
   const tire=drawing?Math.max(0,drawT-1.3)*.004:0;
   yaw+=(aimYaw-yaw)*Math.min(1,dt*12);pitch+=(aimPitch-pitch)*Math.min(1,dt*12);
   camera.rotation.set(pitch+Math.cos(T*23)*tire,yaw+Math.sin(T*31)*tire,0);
+  bowG.visible=true;hunterModel.visible=false;
   camera.fov=baseFov-22*pw*(baseFov/60);camera.updateProjectionMatrix();
   $('pwf').style.width=(pw*100)+'%';
+  // визуальный натяжкин оверлей: перекрестие, процент натяжения, цвет по готовности
+  const az=$('aimZoom');
+  const zoomOn=drawing&&state==='play';
+  az.style.display=zoomOn?'block':'none';
+  if(zoomOn){
+    az.style.transform='scale('+(1+pw*.45)+')';
+    az.style.borderColor=pw>.95?'#3fae5a':'rgba(242,183,5,.85)';
+    $('azTip').textContent=pw>.95?'Толук кайчы — жибер!':'Натягивай сильнее…';
+    $('azPow').textContent=Math.round(pw*100)+'%';
+    $('cross').style.opacity=zoomOn?0:1;
+  }else $('cross').style.opacity=1;
   const p=sGeo.attributes.position,pull=pw*.28;
-  p.setXYZ(0,0,.32,0);p.setXYZ(1,0,0,pull);p.setXYZ(2,0,-.32,0);p.needsUpdate=true;
+  p.setXYZ(0,0,.32,-.32);p.setXYZ(1,0,0,pull-.32);p.setXYZ(2,0,-.32,-.32);p.needsUpdate=true;
   nock.visible=drawing&&state==='play';nock.position.set(0,0,pull-.9);
+  const strM=strLine.material;
+  strM.color.set(pw>.95?0x3fae5a:pw>.5?0xffd77a:0xffffff);
   const L=hits,tx=Math.sin(T*spd)*amp,ty=baseY+(L>4?Math.sin(T*spd*1.4)*Math.min((L-4)*.25,1.8):0);
   tg.position.set(tx,ty,-dist);tg.scale.setScalar(R);
   pole.scale.y=ty;pole.position.set(tx,ty/2,-dist-.12);

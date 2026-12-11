@@ -48,6 +48,7 @@ let toastTimer;
 
 // ---------- серверные данные (друзья/чат/уведомления) ----------
 let friendsCache = [];
+let friendsResultsCache = [];
 let notificationsCache = [];
 let unreadBadge = 0;
 let activeChatPeer = null;
@@ -74,12 +75,23 @@ async function apiCall(path, options = {}) {
 async function refreshSocial() {
   if (!localStorage.getItem("jaa-api-token")) return;
   try {
-    const [n, f] = await Promise.all([apiCall("/api/notifications"), apiCall("/api/friends")]);
+    const [n, f, r] = await Promise.all([
+      apiCall("/api/notifications"),
+      apiCall("/api/friends"),
+      apiCall("/api/friends/results")
+    ]);
     notificationsCache = n.notifications || [];
     friendsCache = f.friends || [];
+    friendsResultsCache = r.results || [];
     unreadBadge = n.unread || 0;
     const bell = document.querySelector(".bell");
     if (bell) bell.querySelector("i").style.display = unreadBadge ? "" : "none";
+    // перерисовать открытый экран, если данные изменились (заявки/сообщения приходят без переключения вкладок)
+    const sign = JSON.stringify([friendsCache, friendsResultsCache, n.unread]);
+    if (sign !== refreshSocial.lastSign) {
+      refreshSocial.lastSign = sign;
+      if (activeView === "friends" && friendsTab === "friends") render("friends");
+    }
   } catch {}
 }
 
@@ -218,7 +230,7 @@ function homePage() {
       <div class="hero-mountain back"></div><div class="hero-mountain"></div><div class="hero-ground"></div>
       <div class="hero-yurt" aria-hidden="true"></div><div class="hero-rider" aria-hidden="true">🏇</div>
       <div class="hero-copy"><div class="eyebrow">Кайрадан кош келдиң!</div><div class="avatar-main" aria-label="Оюнчунун аватары">${state.avatar ? `<img src="${state.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : "♙"}</div><div class="hero-name">${displayName()}</div><div class="hero-level">♛ <span>Рейтинг</span><strong>${state.rating.toLocaleString("ky-KG")}</strong></div></div>
-      <div class="hero-rank-title">ЖАА ОЮНУ<span>🏆 &nbsp;${state.wins} жеңиш</span></div>
+      <div class="hero-rank-title">ASMAN ARCHERY<span>🏆 &nbsp;${state.wins} жеңиш</span></div>
     </section>
     <div class="home-menus">
       <button class="menu-card" data-go="duel"><span class="menu-icon">🏹</span><span class="menu-text"><b>Оюнду баштоо</b><small>Жааңды колуңа ал</small></span></button>
@@ -234,16 +246,14 @@ function homePage() {
 function duelPage() {
   const modes = [
     { name: "Жаа", subtitle: "Классика · 8 жебе", art: "🏹", tag: "Тактык жана күч" },
-    { name: "Хан Ордо", subtitle: "Дистанция · x1.5 упай", art: "🎯", tag: "Алыстан бутага ал" },
-    { name: "Тулпар", subtitle: "Кыймылдаган бута", art: "🐎", tag: "Рефлексиңди сына" }
   ];
   return `${heading("Оюнду баштоо", "Күчүңдү сына")}
     ${tabs([["online", "Онлайн"], ["solo", "Жалгыз ойноо"]], gameMode, "game-mode", "mode-toggle")}
     <div class="section-heading"><h2>Оюн режимин танда</h2><span class="eyebrow">1–8 жебе</span></div>
     <div class="game-list">${modes.map(mode => `<article class="game-card"><div class="game-art">${mode.art}</div><div class="game-info"><h3>${mode.name}</h3><p>${mode.subtitle}</p><span class="mode-tag">${mode.tag}</span></div><button class="small-button" data-action="start-game" data-value="${mode.name}">Ойноо</button></article>`).join("")}</div>
+    <article class="game-card"><div class="game-art">🏔️</div><div class="game-info"><h3>Asman Archery</h3><p>Үч өлчөмдүү жаа атуу оюну</p><span class="mode-tag">Жалгыз жана дуэль режимдери</span></div><a class="small-button" href="asman.html" style="text-decoration:none">Ойноо</a></article>
     <div class="section-heading"><h2>Популярдуу оюндар</h2></div>
     <div class="popular-grid">
-      <button class="popular-card" data-action="start-game" data-value="Хан Ордо"><span>♛</span><b>Атайын режим</b><small>Хан Ордо</small></button>
       <button class="popular-card" data-action="start-game" data-value="Жаа"><span>⚡</span><b>Тез оюн</b><small>Аз убакытта башта</small></button>
       <button class="popular-card" data-go="tournaments"><span>🏆</span><b>Чемпионат</b><small>Байге сени күтөт</small></button>
     </div>`;
@@ -316,6 +326,16 @@ function friendAvatar(f, size = "") {
   return f.avatar ? `<img class="friend-avatar ${size}" src="${f.avatar}" alt="">` : `<span class="friend-avatar ${size}">${f.nickname === "Aijan_KG" ? "👩" : "♙"}</span>`;
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
 function friendsPage() {
   let content;
   if (friendsTab === "friends") {
@@ -335,8 +355,17 @@ function friendsPage() {
       const incoming = friendsCache.filter(f => f.relation === "pending_in");
       const list = friendsCache.filter(f => f.relation === "accepted");
       const out = friendsCache.filter(f => f.relation === "pending_out");
+      const recentResults = friendsResultsCache.length
+        ? friendsResultsCache.map(result => {
+          const name = escapeHtml(result.nickname || result.username);
+          const mode = escapeHtml(result.mode);
+          const playedAt = new Date(result.created_at).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
+          return `<div class="friend-row">${friendAvatar(result)}<span class="friend-meta"><b>${name}</b><small>${mode} · ${playedAt}</small></span><strong>${Number(result.score)} уп.</strong></div>`;
+        }).join("")
+        : `<div class="empty-state"><span>🏹</span>Достор азырынча оюн жыйынтыгын бөлүшө элек.</div>`;
       content = `${incoming.length ? `<section class="glass-card"><h3>Достук сунуштары (${incoming.length})</h3>${incoming.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Достукка сурады</small></span><button class="small-button gold-button" data-action="add-friend" data-value="${f.id}">Кабыл алуу</button></div>`).join("")}</section>` : ""}
         <div class="friend-list">${list.length ? list.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>ID ${f.uid || "——"} · ★ ${(f.rating || 0).toLocaleString("ky-KG")}</small></span><button class="small-button" data-action="open-chat" data-value="${f.id}" aria-label="Чат">💬</button><button class="chat-button danger" data-action="remove-friend" data-value="${f.id}" aria-label="Өчүрүү">✕</button></div>`).join("") : `<div class="empty-state"><span>♡</span>Достор азыр жок. Издөө аркылуу кош!</div>`}</div>
+        <section class="glass-card"><h3>Акыркы оюн жыйынтыктары</h3>${recentResults}</section>
         ${out.length ? `<section class="glass-card"><h3>Жөнөтүлгөн сунуштар</h3>${out.map(f => `<div class="friend-row">${friendAvatar(f)}<span class="friend-meta"><b>${f.nickname || f.username}</b><small>Жооп күтүлүүдө…</small></span></div>`).join("")}</section>` : ""}
         <button class="button full" data-action="friends-sub" data-value="search">🔍 &nbsp;Оюнчу тапуу (ID же ат боюнча)</button>
         <section class="friend-invite"><h3>Досуңду оюнга чакыр!</h3><p>Досторуң менен бир команда болуп, турнирлерде жеңишке жет.</p><button class="button" data-action="invite">♡ &nbsp;Чакыруу</button></section>`;
@@ -788,13 +817,14 @@ document.addEventListener("click", async event => {
   } else if (action === "finish-round") {
     if (!round || !round.finished || round.finalized) return;
     round.finalized = true;
+    const finalScore = round.score;
     state.games += 1;
-    state.bestScore = Math.max(state.bestScore, round.score);
-    if (round.score > 25) {
-      const reward = Math.max(12, Math.round(round.score / 5));
+    state.bestScore = Math.max(state.bestScore, finalScore);
+    if (finalScore > 25) {
+      const reward = Math.max(12, Math.round(finalScore / 5));
       state.coins += reward;
       state.wins += 1;
-      state.rating += 20 + Math.round(round.score / 10);
+      state.rating += 20 + Math.round(finalScore / 10);
       saveState();
       showToast(`Жеңиш! +${reward} тыйын · рейтинг жогорулады`);
     } else {
@@ -802,13 +832,19 @@ document.addEventListener("click", async event => {
       saveState();
       showToast("Раунд аяктады. Кийинкисинде ийгилик!");
     }
+    if (localStorage.getItem("jaa-api-token")) {
+      apiCall("/api/results", {
+        method: "POST",
+        body: JSON.stringify({ score: finalScore, mode: selectedGame })
+      }).catch(error => showToast(`Жыйынтык серверге сакталган жок: ${error.message}`));
+    }
     round = null;
     render("duel");
   } else if (action === "invite") {
     try {
-      if (navigator.share) await navigator.share({ title: "ЖАА ОЮНУ", text: "Достор менен жаа атуу оюнун ойнойлу! Менин оюнчу ID: 012546" });
+      if (navigator.share) await navigator.share({ title: "Asman Archery", text: "Достор менен жаа атуу оюнун ойнойлу! Менин оюнчу ID: 012546" });
       else if (navigator.clipboard) {
-        await navigator.clipboard.writeText("ЖАА ОЮНУ — Достор менен жаа атуу оюнун ойнойлу! Менин ID: 012546");
+        await navigator.clipboard.writeText("Asman Archery — Достор менен жаа атуу оюнун ойнойлу! Менин ID: 012546");
         showToast("Чакыруу шилтемеси көчүрүлдү! 📋");
       } else showToast("Менин оюнчу ID: 012546");
     } catch (error) {

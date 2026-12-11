@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Asman Archery 3D: Kyrgyz Survival</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; color: white; font-family: sans-serif; }
+        #ui { position: absolute; top: 20px; left: 20px; pointer-events: none; text-shadow: 2px 2px 4px #000; font-size: 18px; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; border: 2px solid white; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: border-color 0.2s; }
+        .explosive { border-color: red !important; box-shadow: 0 0 10px red; }
+        #reload { position: absolute; top: 60%; left: 50%; transform: translate(-50%, -50%); color: red; font-size: 24px; font-weight: bold; display: none; text-shadow: 0 0 10px black; }
+        #controls { position: absolute; bottom: 20px; right: 20px; text-align: right; color: #aaa; font-size: 14px; }
+    </style>
+    <!-- Подключаем Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="ui">
+    <div>Счёт: <span id="score">0</span></div>
+    <div>Взрывные стрелы: <span id="boom" style="color: orange;">5</span></div>
+</div>
+<div id="crosshair"></div>
+<div id="reload">ПЕРЕЗАРЯДКА...</div>
+<div id="controls">ЛКМ - Выстрел | E - Взрывная стрела<br>Пробел - Сменить атмосферу</div>
+<a href="game-real.html" style="position:fixed;top:20px;right:20px;z-index:9;color:#f2b705;text-decoration:none;border:1px solid #f2b705;padding:8px 14px;border-radius:10px;background:rgba(24,22,30,.8)">← Меню</a>
+<a href="index.html" style="position:fixed;top:60px;right:20px;z-index:9;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);padding:6px 12px;border-radius:10px;background:rgba(24,22,30,.8)">✕ Выход</a>
+
+<script>
+    // 1. Настройка сцены, камеры и рендера
+    const scene = new THREE.Scene();
+    // Туман для атмосферы горной ночи
+    scene.fog = new THREE.FogExp2(0x050510, 0.015); 
+    
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 3, 8); // Камера сзади-сверху (вид от 3-го лица)
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true; // Включаем тени
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // 2. Освещение (Луна)
+    const ambientLight = new THREE.AmbientLight(0x404060); // Мягкий синий свет
+    scene.add(ambientLight);
+
+    const moonLight = new THREE.DirectionalLight(0xaaccff, 1.5);
+    moonLight.position.set(-10, 20, -10);
+    moonLight.castShadow = true;
+    scene.add(moonLight);
+
+    // 3. Окружающий мир (Горы и Дорога)
+    // Грунт
+    const groundGeo = new THREE.PlaneGeometry(200, 200);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Горы (процедурные конусы)
+    for (let i = 0; i < 20; i++) {
+        const mHeight = 10 + Math.random() * 20;
+        const mGeo = new THREE.ConeGeometry(5 + Math.random() * 10, mHeight, 4);
+        const mMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, flatShading: true });
+        const mountain = new THREE.Mesh(mGeo, mMat);
+        mountain.position.set((Math.random() - 0.5) * 100, mHeight / 2, -20 - Math.random() * 50);
+        mountain.rotation.y = Math.random() * Math.PI;
+        mountain.castShadow = true;
+        mountain.receiveShadow = true;
+        scene.add(mountain);
+    }
+
+    // 4. Внедорожник (Собираем из кубов)
+    const truck = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x4a5d23, metalness: 0.5, roughness: 0.5 }); // Военный зеленый
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 5), bodyMat);
+    body.position.y = 1;
+    body.castShadow = true;
+    truck.add(body);
+    
+    // Колеса
+    const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 16);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+    const wheelPositions = [[-1.5, 0.5, 1.5], [1.5, 0.5, 1.5], [-1.5, 0.5, -1.5], [1.5, 0.5, -1.5]];
+    wheelPositions.forEach(pos => {
+        const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(...pos);
+        wheel.castShadow = true;
+        truck.add(wheel);
+    });
+
+    // Лучник (Кыргызский батыр в кузове)
+    const archerMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    const archer = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1, 4, 8), archerMat);
+    archer.position.set(0, 2.5, 1);
+    archer.castShadow = true;
+    truck.add(archer);
+
+    // Лук (тор)
+    const bowMat = new THREE.MeshStandardMaterial({ color: 0xd2b48c });
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 20, Math.PI), bowMat);
+    bow.position.set(0, 2.5, 0.5);
+    bow.rotation.y = Math.PI / 2;
+    truck.add(bow);
+
+    scene.add(truck);
+
+    // 5. Игровая логика
+    let score = 0;
+    let zombies = [];
+    let barrels = [];
+    let arrows = [];
+    let explosions = [];
+    
+    let isReloading = false;
+    let boomArrows = 5;
+    let isExplosive = false;
+
+    const crosshair = document.getElementById('crosshair');
+
+    // Управление
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyE' && boomArrows > 0) {
+            isExplosive = !isExplosive;
+            crosshair.classList.toggle('explosive', isExplosive);
+        }
+        if (e.code === 'Space') {
+            // Меняем атмосферу (день / ночь)
+            if (scene.fog.color.getHex() === 0x050510) {
+                scene.fog.color.setHex(0x442211); // Закат
+                ambientLight.color.setHex(0xffaa88);
+                moonLight.color.setHex(0xffcc88);
+            } else {
+                scene.fog.color.setHex(0x050510); // Ночь
+                ambientLight.color.setHex(0x404060);
+                moonLight.color.setHex(0xaaccff);
+            }
+        }
+    });
+
+    // Стрельба
+    window.addEventListener('mousedown', () => {
+        if (isReloading) return;
+        
+        const arrowMat = new THREE.MeshStandardMaterial({ color: isExplosive ? 0xff5500 : 0xcccccc });
+        const arrowGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.5);
+        const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+        
+        arrow.position.set(0, 2.5, 0);
+        arrow.rotation.x = Math.PI / 2; // Направляем вперед
+        
+        arrows.push({ mesh: arrow, isBoom: isExplosive, speed: 1.5 });
+        scene.add(arrow);
+
+        if (isExplosive) {
+            boomArrows--;
+            document.getElementById('boom').innerText = boomArrows;
+            if (boomArrows === 0) {
+                isExplosive = false;
+                crosshair.classList.remove('explosive');
+            }
+        }
+
+        // Перезарядка
+        isReloading = true;
+        document.getElementById('reload').style.display = 'block';
+        setTimeout(() => {
+            isReloading = false;
+            document.getElementById('reload').style.display = 'none';
+        }, 1500); // 1.5 секунды
+    });
+
+    // Спавн зомби
+    function spawnZombie() {
+        if (zombies.length > 15) return;
+        const zGeo = new THREE.BoxGeometry(0.8, 1.8, 0.8);
+        const zMat = new THREE.MeshStandardMaterial({ color: 0x4a6b22 });
+        const z = new THREE.Mesh(zGeo, zMat);
+        z.position.set((Math.random() - 0.5) * 10, 0.9, -30 - Math.random() * 20);
+        z.castShadow = true;
+        scene.add(z);
+        zombies.push({ mesh: z, speed: 0.05 + Math.random() * 0.05 });
+    }
+
+    // Спавн бочек
+    function spawnBarrel() {
+        if (Math.random() > 0.5) return;
+        const bGeo = new THREE.CylinderGeometry(0.5, 0.5, 1.2, 16);
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xcc0000, emissive: 0x330000 });
+        const b = new THREE.Mesh(bGeo, bMat);
+        b.position.set((Math.random() - 0.5) * 8, 0.6, -20 - Math.random() * 10);
+        b.castShadow = true;
+        scene.add(b);
+        barrels.push({ mesh: b });
+    }
+
+    // Взрыв
+    function explode(pos) {
+        // Свет от взрыва
+        const light = new THREE.PointLight(0xffaa00, 5, 20);
+        light.position.copy(pos);
+        scene.add(light);
+
+        // Сфера взрыва
+        const eGeo = new THREE.SphereGeometry(1, 16, 16);
+        const eMat = new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 1 });
+        const e = new THREE.Mesh(eGeo, eMat);
+        e.position.copy(pos);
+        scene.add(e);
+        explosions.push({ mesh: e, light: light, scale: 1 });
+
+        // Урон по зомби
+        zombies.forEach((z, index) => {
+            if (z.mesh.position.distanceTo(pos) < 8) {
+                scene.remove(z.mesh);
+                zombies.splice(index, 1);
+                score += 10;
+            }
+        });
+
+        // Детонация других бочек
+        barrels.forEach((b, index) => {
+            if (b.mesh.position.distanceTo(pos) < 8) {
+                scene.remove(b.mesh);
+                barrels.splice(index, 1);
+                explode(b.mesh.position);
+            }
+        });
+
+        document.getElementById('score').innerText = score;
+    }
+
+    // 6. Игровой цикл
+    let clock = new THREE.Clock();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const delta = clock.getDelta();
+
+        // Движение стрел
+        for (let i = arrows.length - 1; i >= 0; i--) {
+            let a = arrows[i];
+            a.mesh.position.z -= a.speed; // Летит вперед
+            a.mesh.position.y -= 0.01; // Гравитация
+
+            // Проверка попадания в зомби
+            let hitZombie = false;
+            for (let j = zombies.length - 1; j >= 0; j--) {
+                if (a.mesh.position.distanceTo(zombies[j].mesh.position) < 1.5) {
+                    if (a.isBoom) explode(a.mesh.position);
+                    scene.remove(zombies[j].mesh);
+                    zombies.splice(j, 1);
+                    if (!a.isBoom) { score += 10; document.getElementById('score').innerText = score; }
+                    hitZombie = true;
+                    break;
+                }
+            }
+
+            // Проверка попадания в бочку
+            if (!hitZombie) {
+                for (let k = barrels.length - 1; k >= 0; k--) {
+                    if (a.mesh.position.distanceTo(barrels[k].mesh.position) < 1.5) {
+                        const bPos = barrels[k].mesh.position.clone();
+                        scene.remove(barrels[k].mesh);
+                        barrels.splice(k, 1);
+                        explode(bPos);
+                        hitZombie = true;
+                        break;
+                    }
+                }
+            }
+
+            if (hitZombie || a.mesh.position.z < -50) {
+                scene.remove(a.mesh);
+                arrows.splice(i, 1);
+            }
+        }
+
+        // Движение зомби (бегут к машине)
+        zombies.forEach((z, index) => {
+            z.mesh.position.z += z.speed;
+            z.mesh.position.y = 0.9 + Math.sin(Date.now() * 0.005 + index) * 0.1; // Анимация ходьбы
+            if (z.mesh.position.z > 5) { // Дошли до машины
+                alert("Зомби добрались до машины! Твой счет: " + score);
+                location.reload();
+            }
+        });
+
+        // Движение бочек (навстречу)
+        barrels.forEach(b => b.mesh.position.z += 0.05);
+
+        // Анимация взрывов
+        for (let i = explosions.length - 1; i >= 0; i--) {
+            let e = explosions[i];
+            e.mesh.scale.addScalar(0.3);
+            e.mesh.material.opacity -= 0.05;
+            e.light.intensity -= 0.2;
+            if (e.mesh.material.opacity <= 0) {
+                scene.remove(e.mesh);
+                scene.remove(e.light);
+                explosions.splice(i, 1);
+            }
+        }
+
+        // Тряска машины (имитация езды по горам)
+        truck.position.y = Math.sin(Date.now() * 0.01) * 0.1;
+
+        renderer.render(scene, camera);
+    }
+
+    // Таймеры спавна
+    setInterval(spawnZombie, 1000);
+    setInterval(spawnBarrel, 3000);
+
+    animate();
+
+    // Ресайз окна
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+</body>
+</html>
+
