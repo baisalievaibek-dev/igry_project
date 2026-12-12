@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Стрельба из лука — Игры кочевников</title>
+<title>ASMAN ARCHERY — Горное стрельбище</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -102,8 +102,8 @@ body.zombie-mode #cross:after{background:#ff5637;box-shadow:0 0 9px #ff321c}
   </div>
 </div>
 <div class="ov" id="menu"><div class="card">
-  <span class="card-kicker">ЖАА ОЮНУ · ИСПЫТАНИЕ</span>
-  <h1 id="modeTitle">Игры кочевников</h1>
+  <span class="card-kicker">ASMAN ARCHERY · ИСПЫТАНИЕ</span>
+  <h1 id="modeTitle">Горное стрельбище</h1>
   <p id="modeIntro">Стрельба из лука — старинное состязание кочевников. Тебя ждёт джайлоо среди гор Тянь-Шаня.</p>
   <div class="mode-facts"><div class="mode-fact"><b id="factDistance">38 м</b><span>дистанция</span></div><div class="mode-fact"><b id="factArrows">10</b><span>стрел</span></div><div class="mode-fact"><b id="factWind">Ветер</b><span>условия</span></div></div>
   <p id="controlsText">Прицел всегда в центре. На телефоне удерживай любое место, чтобы натянуть тетиву, и веди пальцем, чтобы осмотреться; отпусти для выстрела. На компьютере целься мышью. Чем дольше тянешь тетиву, тем сильнее выстрел.</p>
@@ -126,6 +126,7 @@ body.zombie-mode #cross:after{background:#ff5637;box-shadow:0 0 9px #ff321c}
   <a class="game-back" href="index.html?view=duel">← В меню испытаний</a>
 </div></div>
 
+<script src="profile-tracker.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
@@ -987,7 +988,7 @@ function start(){
   duelBot.position.set(0,0,duelArenaCenterZ-duelArenaRadius);duelBot.rotation.y=Math.PI;
   aimYaw=0;aimPitch=.05;yaw=0;pitch=.05;camera.fov=60;
   hud();
-  state='play';$('menu').classList.add('hide');$('over').classList.add('hide');$('pause').classList.add('hide');
+  state='play';window.profileTracker?.start();$('menu').classList.add('hide');$('over').classList.add('hide');$('pause').classList.add('hide');
 }
 function end(){
   if(state!=='play')return;
@@ -996,19 +997,11 @@ function end(){
   $('duelControls').classList.add('hide');
   const nb=score>best;if(nb){best=score;try{localStorage.setItem(bestKey,best)}catch(e){}}
   const reward=Math.min(5,Math.floor(hits/2));
-  let profile;
-  try{profile=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch{profile={}}
-  profile.coins=(Number(profile.coins)||0)+reward;
-  profile.games=(Number(profile.games)||0)+1;
   const won=challenge.duel?duelPlayerRounds>=2:hits>=5;
-  profile.wins=(Number(profile.wins)||0)+(won?1:0);
-  profile.rating=Math.max(0,(Number(profile.rating)||0)+(won?(challenge.duel?15:5):challenge.duel?-5:hits>=2?1:0));
-  profile.bestScore=Math.max(Number(profile.bestScore)||0,score);
-  try{localStorage.setItem('jaa-oyunu-state',JSON.stringify(profile))}catch(error){toast('Не удалось сохранить профиль на устройстве.')}
-  const token=localStorage.getItem('jaa-api-token');
-  if(token)fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(profile)})
-    .then(response=>{if(!response.ok)throw new Error('Сервер отклонил сохранение профиля.')})
-    .catch(()=>toast('Прогресс сохранён на устройстве, но не синхронизирован с сервером.'));
+  window.profileTracker?.finish({score,won,update:profile=>{
+    profile.coins=(Number(profile.coins)||0)+reward;
+    profile.rating=Math.max(0,(Number(profile.rating)||0)+(won?(challenge.duel?15:5):challenge.duel?-5:hits>=2?1:0));
+  }});
   $('fin').textContent=challenge.zombie
     ? `Ты продержался ${Math.floor(T)} сек. и победил ${zombieKills} зомби. Счёт: ${score}. Награда: ${reward} монет. `+(nb?'Новый рекорд!':'Рекорд: '+best+'.')
     : challenge.duel
@@ -1252,11 +1245,12 @@ for(const [id,direction] of [['moveLeft',-1],['moveRight',1]]){
 $('go').onclick=start;$('again').onclick=start;
 $('menuButton').onclick=()=>{
   if(state!=='play')return;
+  window.profileTracker?.pause();
   state='paused';drawing=false;activePointerId=null;touchLook=false;setDuelDirection(0);
   $('pauseStats').textContent=`Счёт: ${score} · Попадания: ${hits} · Раунд: ${challenge.duel?duelRound:challenge.zombie?Math.max(1,Math.floor(T/20)+1):1}`;
   $('pause').classList.remove('hide');
 };
-$('resumeGame').onclick=()=>{if(state!=='paused')return;$('pause').classList.add('hide');state='play';last=performance.now()};
+$('resumeGame').onclick=()=>{if(state!=='paused')return;$('pause').classList.add('hide');state='play';window.profileTracker?.resume();last=performance.now()};
 $('restartGame').onclick=start;
 function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=600?1.35:1.75));

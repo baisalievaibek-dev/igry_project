@@ -44,6 +44,7 @@ async function syncBackendProfile() {
   try {
     const data = await backendApi("/api/me");
     window.currentPlayerName = data.user.username;
+    window.currentPlayerId = data.user.id;
     Object.assign(state, data.profile);
     lastSyncedRating = state.rating;
     originalSaveState();
@@ -95,6 +96,7 @@ authForm?.addEventListener("submit", async event => {
     backendToken = data.token;
     localStorage.setItem("jaa-api-token", backendToken);
     window.currentPlayerName = data.user.username;
+    window.currentPlayerId = data.user.id;
     Object.assign(state, data.profile);
     lastSyncedRating = state.rating;
     originalSaveState();

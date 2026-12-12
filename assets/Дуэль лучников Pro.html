@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Дуэль лучников Pro</title>
+<title>ASMAN ARCHERY — Дуэль лучников</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -55,6 +55,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="bE">Враг ⟶</button>
 </div>
 <div id="ov"></div>
+<script src="../profile-tracker.js"></script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ov=document.getElementById('ov');
 const $=i=>document.getElementById(i);
@@ -190,10 +191,7 @@ function endUi(){
   const acc=G.st.shots?Math.round(100*G.st.hits/G.st.shots):0;
   const title=won?'Победа!':r<0?'Поражение':'Ничья';
   const who=won?'Вы победили: '+BOT.n:r<0?'Вас победил: '+BOT.n:'Равный бой';
-  const profile=(()=>{try{return JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch(e){return{}}})();
-  profile.coins=(Number(profile.coins)||0)+G.bonusCoins;profile.games=(Number(profile.games)||0)+1;
-  profile.wins=(Number(profile.wins)||0)+(won?1:0);profile.bestScore=Math.max(Number(profile.bestScore)||0,G.score);
-  try{localStorage.setItem('jaa-oyunu-state',JSON.stringify(profile))}catch(e){}
+  window.profileTracker?.finish({score:G.score,won,update:profile=>{profile.coins=(Number(profile.coins)||0)+G.bonusCoins}});
   save.coins+=G.bonusCoins;put();
   ui(`<section class="card"><span class="eyebrow">ИТОГИ ИСПЫТАНИЯ</span><h1>${title}</h1><p>${who}</p>
   <p>Счёт: ${G.score} · Попаданий: ${G.st.hits} из ${G.st.shots} · В голову: ${G.st.heads} · Точность: ${acc}%</p>
@@ -204,14 +202,15 @@ function endUi(){
 ov.addEventListener('click',e=>{
   const d=e.target.dataset;
   if(d.difficulty){save.difficulty=d.difficulty;put();menu();return;}
-  if(e.target.closest('#resumeGame')){G.ph=G.pausePhase||'pl';hideUi();return;}
-  if(e.target.closest('#restartGame')){setup();hideUi();return;}
-  if(d.b!==undefined){setup();hideUi();return;}
+  if(e.target.closest('#resumeGame')){G.ph=G.pausePhase||'pl';window.profileTracker?.resume();hideUi();return;}
+  if(e.target.closest('#restartGame')){setup();window.profileTracker?.start();hideUi();return;}
+  if(d.b!==undefined){setup();window.profileTracker?.start();hideUi();return;}
   if(d.menu!==undefined){menu();return;}
-  if(d.again!==undefined){setup();hideUi();}
+  if(d.again!==undefined){setup();window.profileTracker?.start();hideUi();}
 });
 function pauseGame(){
   if(!G||G.ph==='menu'||G.ph==='paused'||G.ph==='end')return;
+  window.profileTracker?.pause();
   G.pausePhase=G.ph;G.ph='paused';G.aim=false;drag=-1;
   ui(`<section class="card"><span class="eyebrow">ИСПЫТАНИЕ · ПАУЗА</span><h1>Игра на паузе</h1>
   <p id="pauseStats">Счёт: ${G.score} · Попадания: ${G.st.hits} · Раунд: 1</p>

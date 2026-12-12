@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#172d3a">
-<title>2D-стрельбище — Игры кочевников</title>
+<title>ASMAN ARCHERY — Стрельбище</title>
 <style>
 :root{color-scheme:dark;--cream:#f6ead2;--gold:#ffb36b;--panel:rgba(8,6,20,.86)}
 *{box-sizing:border-box}
@@ -100,6 +100,7 @@ button{min-height:44px;margin:6px;padding:11px 22px;border:1px solid #ffd09566;b
     <a class="secondary" style="display:inline-block;margin:6px;padding:12px 16px;border-radius:10px 3px;color:#fff2d6;text-decoration:none" href="index.html?view=duel">В меню</a>
   </section>
 </div>
+<script src="profile-tracker.js"></script>
 <script>
 (()=>{
   const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false});
@@ -143,7 +144,7 @@ button{min-height:44px;margin:6px;padding:11px 22px;border:1px solid #ffd09566;b
   };
   difficultyNote();
   document.body.dataset.playerMovement=canMovePlayer?'enabled':'disabled';
-  document.title=`${mode.title} — Игры кочевников`;
+  document.title=`ASMAN ARCHERY — ${mode.title}`;
   $('modeTitle').textContent=mode.title;$('modeIntro').textContent=mode.intro;
   $('modeEyebrow').textContent=`ИСПЫТАНИЕ · ${mode.kind==='birds'?'2D АРКАДА':'2D СТРЕЛЬБА'}`;
   $('controlsIntro').textContent=canMovePlayer
@@ -838,22 +839,11 @@ button{min-height:44px;margin:6px;padding:11px 22px;border:1px solid #ffd09566;b
   function endGame(){
     if(!state.playing)return;
     state.playing=false;state.paused=false;document.body.dataset.playing='false';$('pauseMenu').hidden=true;
+    const reward=Math.min(5,Math.floor(state.score/500));
+    window.profileTracker?.finish({score:state.score,won:mode.kind==='duel'&&state.playerRounds>state.botRounds,update:profile=>{profile.coins=(Number(profile.coins)||0)+reward}});
     best=Math.max(best,state.score);
     try{localStorage.setItem(bestKey,String(best))}catch{}
     $('best').textContent=best.toLocaleString('ru-RU');
-    const reward=Math.min(5,Math.floor(state.score/500));
-    let profile={};
-    try{profile=JSON.parse(localStorage.getItem('jaa-oyunu-state')||'{}')}catch{}
-    profile.coins=(Number(profile.coins)||0)+reward;
-    profile.games=(Number(profile.games)||0)+1;
-    profile.bestScore=Math.max(Number(profile.bestScore)||0,state.score);
-    try{localStorage.setItem('jaa-oyunu-state',JSON.stringify(profile))}catch{}
-    const token=localStorage.getItem('jaa-api-token');
-    if(token){
-      fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(profile)})
-        .then(response=>{if(!response.ok)throw new Error('Не удалось синхронизировать профиль.')})
-        .catch(()=>{});
-    }
     $('resultTitle').textContent=state.score>=1000?'Отличная меткость!':mode.kind==='duel'&&state.playerRounds>state.botRounds?'Победа в дуэли!':'Раунд завершён';
     const details=mode.kind==='duel'?`Раундов выиграно: ${state.playerRounds}:${state.botRounds}. Здоровье: ${state.hp}/${state.maxHp}.`:mode.kind==='zombie'?`Побеждено врагов: ${state.score}. Достигнута волна: ${state.wave}.`:mode.kind==='timed'?`Попаданий: ${state.hits}. Время: ${Math.max(0,Math.ceil(state.remaining))} сек.`:mode.kind==='target'?`Попаданий: ${state.hits}. Стрел выпущено: ${state.arrowCount} (боезапас бесконечный).`:`Волна: ${state.wave}. Упущено птиц: ${state.misses}/${state.missLimit}.`;
     const accuracy=state.arrowCount?Math.round(state.hits/state.arrowCount*100):0;
@@ -867,7 +857,7 @@ button{min-height:44px;margin:6px;padding:11px 22px;border:1px solid #ffd09566;b
     state.wind=hasWind?(Math.random()*2-1)*(mode.kind==='timed'?2.8:mode.fast?2.5:1.8)*config.target.wind:0;
     state.windIn=2.4;
     state.target=mode.kind==='target'||mode.kind==='timed'?{x:state.width*.72,y:state.height*.34,radius:(mode.fast?24:31)*config.target.radius,vx:(mode.fast?220:115)*config.target.speed,phase:0}:null;
-    $('menu').hidden=true;$('result').hidden=true;hud();scheduleFrame();
+    window.profileTracker?.start();$('menu').hidden=true;$('result').hidden=true;hud();scheduleFrame();
   }
   function update(dt){
     if(!state.playing)return;
@@ -1075,6 +1065,7 @@ button{min-height:44px;margin:6px;padding:11px 22px;border:1px solid #ffd09566;b
   }
   function pauseGame(){
     if(!state.playing||state.paused)return;
+    window.profileTracker?.pause();
     state.paused=true;state.keys.clear();if(state.drawing)releaseDraw(state.drawing.pointerId,true);
     $('pauseStats').textContent=`Счёт: ${state.score} · Попадания: ${state.hits} · Раунд: ${state.wave}`;
     $('pauseMenu').hidden=false;
@@ -1118,7 +1109,7 @@ button{min-height:44px;margin:6px;padding:11px 22px;border:1px solid #ffd09566;b
   });
   $('start').addEventListener('click',startGame);$('again').addEventListener('click',startGame);
   $('pauseButton').addEventListener('click',pauseGame);
-  $('resumeGame').addEventListener('click',()=>{$('pauseMenu').hidden=true;state.paused=false;state.last=performance.now();scheduleFrame()});
+  $('resumeGame').addEventListener('click',()=>{$('pauseMenu').hidden=true;state.paused=false;window.profileTracker?.resume();state.last=performance.now();scheduleFrame()});
   $('restartGame').addEventListener('click',startGame);
   addEventListener('keydown',event=>{
     const movementKey=['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code);

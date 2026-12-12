@@ -24,10 +24,12 @@ db.exec(`
     user_id INTEGER PRIMARY KEY,
     coins INTEGER NOT NULL DEFAULT 374,
     rating INTEGER NOT NULL DEFAULT 1000,
-    wins INTEGER NOT NULL DEFAULT 38,
-    tournaments INTEGER NOT NULL DEFAULT 3,
-    games INTEGER NOT NULL DEFAULT 52,
-    best_score INTEGER NOT NULL DEFAULT 720,
+    wins INTEGER NOT NULL DEFAULT 0,
+    tournaments INTEGER NOT NULL DEFAULT 0,
+    games INTEGER NOT NULL DEFAULT 0,
+    best_score INTEGER NOT NULL DEFAULT 0,
+    play_time_ms REAL NOT NULL DEFAULT 0,
+    stats_version INTEGER NOT NULL DEFAULT 1,
     gift_claimed INTEGER NOT NULL DEFAULT 0,
     owned_items TEXT NOT NULL DEFAULT '[]',
     target_skin TEXT NOT NULL DEFAULT 'target-default',
@@ -89,6 +91,17 @@ db.exec(`
     FOREIGN KEY(admin_id) REFERENCES users(id) ON DELETE SET NULL
   );
 `);
+
+// Existing profiles were seeded with demo counters. Remove those seed values once,
+// keeping any progress earned above the old starting totals.
+for (const [column, definition] of [["play_time_ms", "REAL NOT NULL DEFAULT 0"], ["stats_version", "INTEGER NOT NULL DEFAULT 0"]]) {
+  try { db.exec(`ALTER TABLE profiles ADD COLUMN ${column} ${definition}`); }
+  catch (error) { if (!String(error.message).includes("duplicate column name")) throw error; }
+}
+db.exec(`UPDATE profiles SET
+  wins=MAX(0, wins-38), tournaments=MAX(0, tournaments-3), games=MAX(0, games-52),
+  best_score=CASE WHEN best_score>720 THEN best_score ELSE 0 END,
+  play_time_ms=0, stats_version=1 WHERE stats_version=0`);
 
 const sessions = new Map();
 const staticTypes = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
@@ -182,7 +195,7 @@ function profileFor(userId) {
   if (!row) return null;
   return {
     coins: row.coins, rating: row.rating, wins: row.wins, tournaments: row.tournaments,
-    games: row.games, bestScore: row.best_score, giftClaimed: Boolean(row.gift_claimed),
+    games: row.games, bestScore: row.best_score, playTimeMs: row.play_time_ms, statsVersion: row.stats_version, giftClaimed: Boolean(row.gift_claimed),
     ownedItems: JSON.parse(row.owned_items || "[]"), targetSkin: row.target_skin, arrowSkin: row.arrow_skin, bowSkin: row.bow_skin,
     gunSkin: row.gun_skin, armorSkin: row.armor_skin, profileEmoji: row.profile_emoji,
     weaponLevel: row.weapon_level, zombieArmor: Boolean(row.zombie_armor), duelArmor: Boolean(row.duel_armor),
@@ -224,8 +237,8 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "PUT" && pathname === "/api/profile") {
     const state = await readBody(req);
-    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, gift_claimed=?, owned_items=?, target_skin=?, arrow_skin=?, bow_skin=?, gun_skin=?, armor_skin=?, profile_emoji=?, weapon_level=?, zombie_armor=?, duel_armor=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), state.giftClaimed ? 1 : 0, JSON.stringify(Array.isArray(state.ownedItems) ? state.ownedItems : []), String(state.targetSkin || "target-default").slice(0, 40), String(state.arrowSkin || "arrow-default").slice(0, 40), String(state.bowSkin || "bow-default").slice(0, 40), String(state.gunSkin || "gun-default").slice(0, 40), String(state.armorSkin || "armor-default").slice(0, 40), String(state.profileEmoji || "🏹").slice(0, 40), Math.max(0, Math.min(2, Number(state.weaponLevel) || 0)), state.zombieArmor ? 1 : 0, state.duelArmor ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
+    db.prepare(`UPDATE profiles SET coins=?, rating=?, wins=?, tournaments=?, games=?, best_score=?, play_time_ms=?, stats_version=1, gift_claimed=?, owned_items=?, target_skin=?, arrow_skin=?, bow_skin=?, gun_skin=?, armor_skin=?, profile_emoji=?, weapon_level=?, zombie_armor=?, duel_armor=?, tournament_entries=?, seen_notifications=?, sound_enabled=?, notifications_enabled=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .run(Number(state.coins || 0), Number(state.rating || 0), Number(state.wins || 0), Number(state.tournaments || 0), Number(state.games || 0), Number(state.bestScore || 0), Math.max(0, Number(state.playTimeMs) || 0), state.giftClaimed ? 1 : 0, JSON.stringify(Array.isArray(state.ownedItems) ? state.ownedItems : []), String(state.targetSkin || "target-default").slice(0, 40), String(state.arrowSkin || "arrow-default").slice(0, 40), String(state.bowSkin || "bow-default").slice(0, 40), String(state.gunSkin || "gun-default").slice(0, 40), String(state.armorSkin || "armor-default").slice(0, 40), String(state.profileEmoji || "🏹").slice(0, 40), Math.max(0, Math.min(2, Number(state.weaponLevel) || 0)), state.zombieArmor ? 1 : 0, state.duelArmor ? 1 : 0, JSON.stringify(state.tournamentEntries || []), state.seenNotifications ? 1 : 0, state.soundEnabled ? 1 : 0, state.notificationsEnabled ? 1 : 0, user.id);
     return json(res, 200, { profile: profileFor(user.id) });
   }
 
@@ -383,4 +396,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, "0.0.0.0", () => console.log(`ЖАА ОЮНУ сервери иштеп турат: http://0.0.0.0:${port}`));
+server.listen(port, "0.0.0.0", () => console.log(`ASMAN ARCHERY — сервер запущен: http://0.0.0.0:${port}`));
