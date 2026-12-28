@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ky">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -19,18 +19,17 @@
         <span class="brand-mark"><img src="assets/logo.svg" alt="Asman Archery" /></span><span class="brand-name">ASMAN <span>ARCHERY</span></span>
       </button>
       <div class="top-actions">
-        <button class="coin" data-go="shop" aria-label="Тыйындар: 374"><span class="coin-icon">◉</span><span id="coinBalance">374</span><span class="coin-plus">+</span></button>
-        <button class="bell icon-button" data-action="notifications" aria-label="Билдирмелер">🔔<i></i></button>
+        <button class="coin" data-go="shop" aria-label="Монеты: 374"><span class="coin-icon" aria-hidden="true">◉</span><span id="coinBalance">374</span><span class="coin-plus">+</span></button>
+        <button class="bell icon-button" data-action="notifications" aria-label="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><i></i></button>
       </div>
     </header>
     <main id="app" aria-live="polite"></main>
-    <nav class="bottom-nav" aria-label="Негизги меню">
-      <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span><span>Башкы</span></button>
-      <button class="nav-item" data-view="shop"><span class="nav-icon">◇</span><span>Магазин</span></button>
-      <button class="nav-item" data-view="tournaments"><span class="nav-icon">♜</span><span>Турнир</span></button>
-      <button class="nav-item" data-view="ranking"><span class="nav-icon">⌁</span><span>Рейтинг</span></button>
-      <button class="nav-item" data-view="friends"><span class="nav-icon">♡</span><span>Достор</span></button>
-      <button class="nav-item" data-view="profile"><span class="nav-icon">♙</span><span>Профиль</span></button>
+    <nav class="bottom-nav" aria-label="Основная навигация">
+      <button class="nav-item active" data-view="home" aria-label="Главная"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5v-7h-5v7h-5a1 1 0 0 1-1-1z" /></svg></span><span>Главная</span></button>
+      <button class="nav-item" data-view="shop" aria-label="Магазин"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16l1 13H3L4 8Zm4 0a4 4 0 0 1 8 0" /></svg></span><span>Магазин</span></button>
+      <button class="nav-item play-nav" data-view="duel" aria-label="Играть"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20 20 4M7 4l13 13M4 7l13 13M5 5l2 2m10 10 2 2" /></svg></span><span>Играть</span></button>
+      <button class="nav-item" data-view="ranking" aria-label="Рейтинг"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.9-5.4 2.9-1-6-4.4-4.3 6.1-.9z" /></svg></span><span>Рейтинг</span></button>
+      <button class="nav-item" data-view="profile" aria-label="Профиль"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg></span><span>Профиль</span></button>
     </nav>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -40,10 +39,10 @@
       <h2 id="authTitle">Оюнга кирүү</h2>
       <p id="authText">Аккаунтуңду түзүп, жетишкендиктериң серверде сакталсын.</p>
       <label>Логин<input id="authUsername" name="username" autocomplete="username" minlength="3" maxlength="24" required></label>
-      <label>Сырсөз<input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="100" required></label>
+      <label>Пароль<input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="100" required></label>
       <div class="auth-actions">
-        <button type="submit" class="button gold-button" id="authSubmit">Кирүү</button>
-        <button type="button" class="button secondary" id="authSwitch">Катталуу</button>
+        <button type="submit" class="button gold-button" id="authSubmit">Войти</button>
+        <button type="button" class="button secondary" id="authSwitch">Регистрация</button>
       </div>
       <small class="auth-error" id="authError"></small>
     </form>
